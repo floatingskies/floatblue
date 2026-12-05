@@ -48,3 +48,4 @@ __pycache__/
 # GitHub release asset.
 *.zst
 *.part-*
+/.bluebuild-scripts_*

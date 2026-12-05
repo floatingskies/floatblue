@@ -35,5 +35,15 @@ modules:
                 missing=1
             fi
         done
+        # Fedora 44+ keeps repo definitions under /usr/share/dnf5/repos.d and
+        # only copies overrides into /etc/yum.repos.d, so ask dnf what it can
+        # actually see instead of testing for a .repo file that may not be there.
+        repos=$(dnf --color=never repolist --enabled 2>/dev/null || true)
+        for repo in rpmfusion-free rpmfusion-nonfree; do
+            if ! grep -Eq "^$repo([[:space:]]|$)" <<< "$repos"; then
+                echo "error: RPM Fusion repo not enabled: $repo" >&2
+                missing=1
+            fi
+        done
         (( missing == 0 )) || exit 1
         echo "Codecs installed; RPM Fusion free and nonfree are enabled."
