@@ -53,6 +53,31 @@ jobs:
           - floatblue-server.yml
           - floatblue-homecore.yml
     steps:
+      # blue-build's maximize_build_space only cleans up when the runner has less
+      # than 80 GiB free, and these runners come with 145 GiB of disk, so the
+      # preinstalled toolchains stay put. Two architectures of a desktop image
+      # plus the layer cache do not fit in the 85 GiB that leaves: the build dies
+      # mid-commit with "no space left on device". Reclaim it here instead.
+      - name: Reclaim runner disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo swapoff -a || true
+          sudo rm -rf /mnt/swapfile
+          sudo rm -rf \
+            /etc/skel \
+            /home/packer \
+            /opt/az /opt/google /opt/microsoft /opt/pipx \
+            /opt/hostedtoolcache \
+            /usr/lib/firefox /usr/lib/jvm /usr/lib/llvm-* \
+            /usr/local/.ghcup /usr/local/aws-cli /usr/local/aws-sam-cli \
+            /usr/local/julia* /usr/local/lib/android /usr/local/lib/node_modules \
+            /usr/local/share/chromium /usr/local/share/powershell \
+            /usr/share/az_* /usr/share/dotnet /usr/share/miniconda /usr/share/swift
+          sudo docker image prune -af || true
+          df -h /
+
       # the build is fully handled by the reusable github action
       - name: Build Custom Image
         uses: blue-build/github-action@c295af864f2802fc6aea227507af43d35823db81 # v1.13
