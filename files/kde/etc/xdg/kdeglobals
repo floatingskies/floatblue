@@ -20,6 +20,11 @@ Theme=Flat-Remix-Blue-Dark
 [KDE]
 SingleClick=false
 widgetStyle=Breeze
+# The greeter reads this file too (Plasma Login Manager runs Plasma with
+# /etc/xdg on its config path), so naming the global theme here gives the
+# login screen and a fresh account the same Flat Remix colours, icons and
+# window decoration instead of Breeze until someone picks a theme by hand.
+LookAndFeelPackage=org.floatblue.deckstation
 
 [WM]
 activeFont=Inter,10,-1,5,75,0,0,0,0,0

@@ -47,6 +47,21 @@ modules:
         ln -sf "/usr/lib/systemd/system/$dm" /etc/systemd/system/display-manager.service
         ln -sf "/usr/lib/systemd/system/$dm" "/etc/systemd/system/graphical.target.wants/$dm"
         echo "display manager enabled: $dm"
+        # The login screen is themed from the same files as the desktop, so a
+        # wrong path or a renamed theme has to stop the build here rather than
+        # show up as a Breeze greeter on first boot. The wallpaper is read from
+        # /etc/plasmalogin.conf because that is what the greeter reads.
+        wallpaper=$(sed -n 's|^Image=file://||p' /etc/plasmalogin.conf | head -n 1)
+        if [[ -z "$wallpaper" || ! -s "$wallpaper" ]]; then
+            echo "error: the login screen wallpaper is missing: ${wallpaper:-unset}" >&2
+            exit 1
+        fi
+        lnf=$(sed -n 's/^LookAndFeelPackage=//p' /etc/xdg/kdeglobals | head -n 1)
+        if [[ -z "$lnf" || ! -d "/usr/share/plasma/look-and-feel/$lnf" ]]; then
+            echo "error: the default look-and-feel is not installed: ${lnf:-unset}" >&2
+            exit 1
+        fi
+        echo "login screen: $lnf and $(basename "$wallpaper")"
         # Qt6 Settings is a diagnostic for the Qt integration, and Helix is a
         # terminal editor with its own `hx` command: mark both NoDisplay
         # instead of removing packages Plasma or the toolkit depend on.

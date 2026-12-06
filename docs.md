@@ -980,6 +980,23 @@ sudo /usr/libexec/floatblue/gdm-wallpaper --dry-run
 It does not run on every wallpaper change: that would ask for a password each
 time. Apply it when you are happy with the wallpaper.
 
+#### Deckstation's login screen
+
+Fedora 45's Kinoite ships Plasma Login Manager rather than SDDM, and it does not
+take SDDM's QML themes: the greeter keeps the Breeze layout and borrows the
+Plasma appearance instead. Deckstation therefore themes it from the same files
+as the desktop instead of from a copy. `/etc/xdg/kdeglobals` names the
+`org.floatblue.deckstation` look-and-feel — Flat Remix Blue, Flat Remix icons,
+Inter — and the greeter reads that file through the normal config path.
+`/etc/plasmalogin.conf` adds what the greeter keeps for itself: the default
+Lençóis Maranhenses day picture as the background, the clock, and no screen
+blanking while it waits at the prompt. The greeter's own account can read
+`/usr/share/backgrounds/floatblue`, so nothing is copied into a home directory.
+
+**System Settings → Login Screen** writes the same keys, so picking another
+picture or turning the clock off keeps that choice. The Control Centre's login
+screen buttons are GDM-only: on Deckstation, use the Login Screen page.
+
 ## The yogurt command
 
 `yogurt` is the CLI. It was called `floatblue` until the project was split into
