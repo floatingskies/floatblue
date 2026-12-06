@@ -1,8 +1,11 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # What Plasma takes from the shared files tree on top of the shell and hardening
 # payload: the splash theme for the initramfs, the wallpapers the KDE
-# look-and-feel names, and the GTK defaults GTK apps read so a GTK window opens
-# in Flat Remix instead of Adwaita.
+# look-and-feel names, the GTK defaults GTK apps read so a GTK window opens in
+# Flat Remix instead of Adwaita, and the appstream refresh unit that
+# features/kde-overrides.yml enables. The GNOME editions get that unit with the
+# rest of files/system; this list copies files one by one, so a unit it enables
+# has to be named here or the systemd module fails the build.
 #
 # dconf, the GDM database, GNOME shell overrides and the GNOME autostart entries
 # stay out: nothing on this image reads them.
@@ -23,3 +26,5 @@ modules:
         destination: /usr/share/plymouth
       - source: system/usr/share/backgrounds
         destination: /usr/share/backgrounds
+      - source: system/usr/lib/systemd/system/flatpak-appstream-refresh.service
+        destination: /usr/lib/systemd/system/flatpak-appstream-refresh.service
