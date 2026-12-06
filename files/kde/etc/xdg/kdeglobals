@@ -1,0 +1,25 @@
+# System-wide Plasma defaults for Deckstation.
+#
+# /etc/xdg/kdeglobals is read before the user's ~/.config/kdeglobals, so a new
+# account starts on Flat Remix without running a settings helper on first
+# login. A user who changes the look in System Settings writes their own copy
+# and keeps it: nothing here overrides a personal choice.
+[General]
+ColorScheme=FlatRemixBlue
+Name=Flat-Remix-Blue-Dark
+fixed=JetBrains Mono,10,-1,5,50,0,0,0,0,0
+font=Inter,10,-1,5,50,0,0,0,0,0
+menuFont=Inter,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Inter,8,-1,5,50,0,0,0,0,0
+taskbarFont=Inter,10,-1,5,50,0,0,0,0,0
+toolBarFont=Inter,10,-1,5,50,0,0,0,0,0
+
+[Icons]
+Theme=Flat-Remix-Blue-Dark
+
+[KDE]
+SingleClick=false
+widgetStyle=Breeze
+
+[WM]
+activeFont=Inter,10,-1,5,75,0,0,0,0,0

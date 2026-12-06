@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { pages, site } from '../content'
+import { editions, pages, site } from '../content'
 
 const asset = (file: string) => `${import.meta.env.BASE_URL}img/${file}`
 
@@ -38,21 +38,21 @@ onMounted(() => {
 </script>
 
 <template>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <RouterLink class="brand" to="/">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <RouterLink class="topbar-brand" to="/">
         <img :src="asset('floatblue.png')" alt="" width="30" height="30">
         <span>Floatblue</span>
       </RouterLink>
 
-      <nav class="site-nav" aria-label="Main">
+      <nav class="topbar-nav" aria-label="Main">
         <RouterLink v-for="page in pages" :key="page.to" :to="page.to">{{ page.label }}</RouterLink>
       </nav>
 
-      <div class="header-actions">
+      <div class="topbar-actions">
         <button
           type="button"
-          class="icon-button"
+          class="icon-button topbar-icon"
           :aria-label="theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'"
           :title="theme === 'dark' ? 'Light theme' : 'Dark theme'"
           @click="toggle"
@@ -66,8 +66,25 @@ onMounted(() => {
           </svg>
         </button>
 
-        <a class="btn btn-quiet" :href="site.repo" rel="noopener noreferrer">GitHub</a>
-        <RouterLink class="btn btn-primary" to="/download">Download</RouterLink>
+        <a class="topbar-link" :href="site.repo" rel="noopener noreferrer">Source</a>
+        <RouterLink class="topbar-download" to="/download">Download</RouterLink>
+      </div>
+    </div>
+
+    <div class="channel-strip">
+      <div class="wrap channel-inner">
+        <span class="channel-label">Editions:</span>
+        <RouterLink
+          v-for="edition in editions"
+          :key="edition.slug"
+          class="channel-link"
+          :to="`/editions#${edition.slug}`"
+        >
+          {{ edition.short }}
+        </RouterLink>
+        <span class="channel-spacer" />
+        <a class="channel-link" :href="site.docs" rel="noopener noreferrer">Guide</a>
+        <a class="channel-link" :href="site.actions" rel="noopener noreferrer">Builds</a>
       </div>
     </div>
   </header>

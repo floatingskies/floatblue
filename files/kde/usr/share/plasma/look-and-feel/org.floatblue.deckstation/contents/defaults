@@ -1,0 +1,21 @@
+# What the Floatblue Deckstation look-and-feel applies in one click, and what
+# a fresh account gets on first login. Values must name things that exist after
+# install-flat-remix-kde.sh and install-flat-remix-themes.sh have run.
+[kdeglobals][General]
+ColorScheme=FlatRemixBlue
+Name=Flat-Remix-Blue-Dark
+
+[kdeglobals][Icons]
+Theme=Flat-Remix-Blue-Dark
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kwinrc][org.kde.kdecoration2]
+theme=Flat-Remix-Dark
+
+[plasmarc][Theme]
+name=Flat-Remix-Dark
+
+[Wallpaper][org.kde.image][General]
+Image=file:///usr/share/backgrounds/floatblue/wall-brazil-lencois-maranhenses-day.jpg

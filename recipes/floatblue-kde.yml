@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: floatblue
+description: >-
+  Deckstation is Floatblue's KDE edition, a draft on Universal Blue's Kinoite
+  main: Plasma 6 with the Flat Remix colour scheme, window decorations,
+  look-and-feel and icons, the same terminal setup, codecs, developer tools,
+  security toolset and Floatblue splash as the GNOME image, and none of the
+  GNOME-only pieces. Same base channel, same signing, same atomic updates.
+alt-tags:
+  - deckstation
+platforms:
+  - linux/amd64
+  - linux/arm64
+
+# Kinoite main is the KDE sibling of silverblue-main: Plasma 6, RPM Fusion and
+# codecs, the ublue device rules, and the same kernel patches. The Wallpaper
+# and splash come from the shared files tree, the Plasma look comes from
+# features/kde-flat-remix.yml.
+base-image: ghcr.io/ublue-os/kinoite-main
+image-version: latest
+
+modules:
+  - type: files
+    files:
+      - source: kde
+        destination: /
+
+  - from-file: features/kde-system-files.yml
+  - from-file: features/kde-flat-remix.yml
+  - from-file: features/codecs.yml
+  - from-file: features/fonts.yml
+  - from-file: features/terminal.yml
+  - from-file: features/devops.yml
+  - from-file: features/developer.yml
+  - from-file: features/kde-integration.yml
+  - from-file: features/gaming.yml
+  - from-file: features/firefox.yml
+  - from-file: features/security.yml
+  - from-file: features/security-lab.yml
+  - from-file: features/hardening.yml
+  - from-file: features/low-end.yml
+  - from-file: features/universal-blue.yml
+  - from-file: features/brew.yml
+  - from-file: features/cockpit.yml
+  - from-file: features/kde-overrides.yml
+
+  # The splash theme is the same one the GNOME editions boot into.
+  - type: initramfs
+  - type: script
+    scripts:
+      - verify-splash-initramfs.sh

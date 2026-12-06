@@ -14,7 +14,7 @@ body:
     id: version
     attributes:
       label: Build
-      description: Output of `floatblue version`, and the channel (stable, latest or macbook).
+      description: Output of `floatblue version`, and the edition (stable, latest, deckstation, serverblue, homecore or a Macintosh tag).
       placeholder: floatblue 45.20261203.1, stable
     validations:
       required: true

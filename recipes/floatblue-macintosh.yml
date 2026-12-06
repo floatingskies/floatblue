@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 name: floatblue
 description: >-
-  Floatblue for MacBook Air (2012-2017), built on the latest channel: the same
+  Floatblue for Macintosh laptops (MacBook Air, 2012-2017), built on the latest channel: the same
   GNOME desktop, plus the Broadcom Wi-Fi and FaceTime HD camera drivers from
   RPM Fusion and the panel and suspend settings those machines need.
 base-image: ghcr.io/ublue-os/silverblue-main
 image-version: latest
 alt-tags:
-  - macbook
+  - macintosh
 platforms:
   - linux/amd64
 
@@ -15,7 +15,7 @@ modules:
   - from-file: features/floatblue.yml
   # akmod-wl is not part of Universal Blue's akmods collection, so the Broadcom
   # modules are compiled here against the kernel the image ships.
-  - from-file: features/macbook-drivers.yml
+  - from-file: features/macintosh-drivers.yml
   # The splash lives in the initramfs; without this the boot screen keeps the
   # base image's bgrt theme no matter what /etc/plymouth says.
   - type: initramfs

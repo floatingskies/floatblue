@@ -1,0 +1,18 @@
+[Unit]
+Description=Home Assistant
+After=network-online.target
+
+[Container]
+Image=ghcr.io/home-assistant/home-assistant:stable
+ContainerName=home-assistant
+Network=host
+Volume=home-assistant-config:/config
+Volume=/etc/localtime:/etc/localtime:ro
+Environment=TZ=UTC
+AutoUpdate=registry
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

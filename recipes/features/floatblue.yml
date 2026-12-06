@@ -9,17 +9,27 @@
 # look, the security toolset, the gaming and retrogaming stack, simpler GTK4
 # applications and a small set of commands and GUI tools for an immutable
 # system.
+#
+# There are no separate security or developer tags any more. The red, blue,
+# purple and dx images each carried a slice of the same idea; every desktop
+# edition now ships the whole slice, so a machine does not have to be reinstalled
+# to acquire a toolbox. features/developer.yml and features/security-lab.yml are
+# that union, and they sit here rather than in a tag so Workstation and
+# Deckstation cannot drift apart again.
 modules:
   - from-file: features/system-files.yml
   - from-file: features/gnome-desktop.yml
   - from-file: features/flat-remix.yml
   - from-file: features/desktop-apps.yml
   - from-file: features/security.yml
+  - from-file: features/security-lab.yml
   - from-file: features/hardening.yml
   - from-file: features/codecs.yml
   - from-file: features/fonts.yml
   - from-file: features/terminal.yml
   - from-file: features/devops.yml
+  - from-file: features/developer.yml
+  - from-file: features/firefox.yml
   - from-file: features/integration.yml
   - from-file: features/virtualization.yml
   - from-file: features/gaming.yml

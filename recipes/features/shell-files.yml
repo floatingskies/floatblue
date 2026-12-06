@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# The shell and hardening configuration every edition shares.
+#
+# The GNOME recipes copy all of files/system through features/system-files.yml.
+# The KDE and server editions do not want the GNOME-only half of that tree, so
+# they take this list instead: the same fish, zsh and profile.d files, the same
+# Starship prompt and login card, the audit baseline and sshd drop-in that
+# features/hardening.yml verifies, the sysctl and modprobe hardening, and the
+# first-login unit that switches accounts to fish.
+#
+# Anything added to files/system that terminal.yml or hardening.yml checks for
+# belongs in this list too, or those features fail the build on the editions
+# that use it.
+modules:
+  - type: files
+    files:
+      - source: system/etc/fish
+        destination: /etc/fish
+      - source: system/etc/zsh
+        destination: /etc/zsh
+      - source: system/etc/profile.d
+        destination: /etc/profile.d
+      - source: system/etc/environment.d
+        destination: /etc/environment.d
+      - source: system/etc/starship.toml
+        destination: /etc/starship.toml
+      - source: system/etc/fastfetch
+        destination: /etc/fastfetch
+      - source: system/etc/audit
+        destination: /etc/audit
+      - source: system/etc/ssh
+        destination: /etc/ssh
+      - source: system/etc/sysctl.d
+        destination: /etc/sysctl.d
+      - source: system/etc/modprobe.d
+        destination: /etc/modprobe.d
+      - source: system/usr/share/fish
+        destination: /usr/share/fish
+      - source: system/usr/share/bash-completion
+        destination: /usr/share/bash-completion
+      - source: system/usr/share/zsh
+        destination: /usr/share/zsh
+      - source: system/usr/share/floatblue
+        destination: /usr/share/floatblue
+      - source: system/usr/libexec/floatblue/set-default-shell
+        destination: /usr/libexec/floatblue/set-default-shell
+      - source: system/usr/lib/systemd/system/floatblue-set-shell.service
+        destination: /usr/lib/systemd/system/floatblue-set-shell.service

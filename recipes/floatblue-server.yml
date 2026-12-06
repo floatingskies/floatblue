@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: floatblue
+description: >-
+  Serverblue is Floatblue without a desktop: Fedora Atomic with podman,
+  cockpit, sshd, firewalld, the full diagnosis kit, Ansible, OpenTofu, kubectl,
+  docker-compatible tooling and libvirt, plus the floatblue-server helper that
+  sets the services up, installs quadlets, opens ports and checks the machine.
+  Same signing, same atomic updates, same repositories as the desktop images.
+alt-tags:
+  - serverblue
+platforms:
+  - linux/amd64
+  - linux/arm64
+
+# Universal Blue's Fedora Atomic base: no desktop, dnf5 and bootc inside, and
+# the same kernel, codecs and device rules as the desktop editions.
+base-image: ghcr.io/ublue-os/base-main
+image-version: latest
+
+modules:
+  - type: files
+    files:
+      - source: server
+        destination: /
+
+  - from-file: features/server-system-files.yml
+  - from-file: features/server-common.yml
+  - from-file: features/server-fleet.yml
+  - from-file: features/terminal.yml
+  - from-file: features/hardening.yml
+  - from-file: features/security.yml
+  - from-file: features/cockpit.yml
+
+  # Which edition this is, for floatblue-server and the welcome message.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        install -d -m 755 /etc/floatblue
+        printf 'serverblue\n' > /etc/floatblue/edition
+        chmod 644 /etc/floatblue/edition

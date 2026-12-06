@@ -3,22 +3,21 @@ name: floatblue
 description: >-
   Floatblue is a ready-to-use GNOME desktop built on Universal Blue's Silverblue
   main: gaming, retrogaming, productivity and everyday apps, a security toolset,
-  Flat Remix themes in eight colours and a GTK4 control centre. This is the red
-  team MacBook tag: the red team toolset on a MacBook Air, with the Broadcom
-  Wi-Fi and FaceTime HD drivers.
+  Flat Remix themes in eight colours and a GTK4 control centre. This is the
+  stable Macintosh tag: the Fedora 44 channel with the Broadcom Wi-Fi and
+  FaceTime HD drivers these Apple laptops need.
 base-image: ghcr.io/ublue-os/silverblue-main
-image-version: latest
+image-version: 44
 alt-tags:
-  - red-team-macbook
+  - stable-macintosh
 platforms:
   - linux/amd64
 
 modules:
   - from-file: features/floatblue.yml
-  - from-file: features/red-team.yml
   # akmod-wl is not part of Universal Blue's akmods collection, so the Broadcom
   # modules are compiled here against the kernel the image ships.
-  - from-file: features/macbook-drivers.yml
+  - from-file: features/macintosh-drivers.yml
   # The splash lives in the initramfs; without this the boot screen keeps the
   # base image's bgrt theme no matter what /etc/plymouth says.
   - type: initramfs

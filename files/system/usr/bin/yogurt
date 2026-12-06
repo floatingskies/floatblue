@@ -2279,7 +2279,7 @@ dx() {
             if [[ -r /etc/floatblue/edition ]]; then
                 printf '  %-18s %s\n' "This image" "$(cat /etc/floatblue/edition)"
             else
-                printf '  %-18s %s\n' "This image" "desktop (no dx toolchain)"
+                printf '  %-18s %s\n' "This image" "desktop"
             fi
             printf '\nToolchains\n'
             local entry tool version
@@ -2303,7 +2303,7 @@ dx() {
                     version="$(bash -c "$command_line" 2>/dev/null | head -1 || true)"
                     printf '  %-18s %s\n' "$tool" "${version:-installed}"
                 else
-                    printf '  %-18s %s\n' "$tool" "not installed (use the dx tag)"
+                    printf '  %-18s %s\n' "$tool" "not installed (layer it with rpm-ostree, or use brew or distrobox)"
                 fi
             done
             printf '\nProjects\n'

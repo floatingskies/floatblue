@@ -11,8 +11,8 @@ fix stay invisible until an advisory is published.
 Please do not open a public issue for a vulnerability, and do not paste an
 exploit into a pull request.
 
-What helps: the image tag or ISO you used (`stable`, `latest`, `gts`, or a team
-tag), the package and version the problem is in, and the shortest reproduction
+What helps: the image tag or ISO you used (`stable`, `latest`, `gts`, `deckstation`,
+`serverblue`, `homecore`, or a Macintosh tag), the package and version the problem is in, and the shortest reproduction
 you have. A crash in one of the Floatblue scripts can usually be reproduced
 with `yogurt` and the script named in the traceback.
 
@@ -41,8 +41,9 @@ Only the newest build of each channel gets fixes:
 | `latest` | newest | yes |
 | `stable` | 44 | yes |
 | `gts` | 44, Universal Blue's slowest tag | yes |
-| `red-team`, `blue-team`, `purple-team` | newest | yes |
-| `*-macbook` | the channel they are built from | yes |
+| `deckstation` | newest Kinoite | yes |
+| `serverblue`, `homecore` | newest Fedora Atomic | yes |
+| `*-macintosh` | the edition they are built from | yes |
 
 An image older than the last successful daily build is not supported; rebase or
 reinstall with `rpm-ostree rebase` (see the README).

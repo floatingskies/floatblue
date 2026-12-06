@@ -16,7 +16,7 @@ const mode = ref<'day' | 'night'>('day')
       lede="The desktop, the apps you would install on the first evening, and the tools a security-minded user expects — in one image that updates as a whole."
     >
       <p class="hero-note">
-        The authoritative list, with the MacBook and team variants, is in the
+        The authoritative list, with the Macintosh variants and the server editions, is in the
         <a :href="site.docs" rel="noopener noreferrer">user guide</a>.
       </p>
     </PageHero>

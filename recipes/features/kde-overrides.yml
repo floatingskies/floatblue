@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# The KDE counterpart of features/overrides.yml. Same policy — declare the
+# units, let the systemd module fail on a wrong name — with sddm in place of
+# gdm and no GNOME user services, because those units do not exist here.
+modules:
+  - type: systemd
+    system:
+      enabled:
+        - sddm.service
+        - floatblue-set-shell.service
+        - sshd.socket
+        - podman.socket
+        - cockpit.socket
+        - rpm-ostreed-automatic.timer
+        - flatpak-system-update.timer
+        - flatpak-appstream-refresh.service
+        - fstrim.timer
+        - bluetooth.service
+        - firewalld.service
+      disabled:
+        - NetworkManager-wait-online.service
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        systemctl set-default graphical.target >/dev/null 2>&1 || true
+        # Qt6 Settings is a diagnostic for the Qt integration, and Helix is a
+        # terminal editor with its own `hx` command: mark both NoDisplay
+        # instead of removing packages Plasma or the toolkit depend on.
+        for file in /usr/share/applications/qt6ct.desktop \
+            /usr/share/applications/org.helix_editor.Helix.desktop \
+            /usr/share/applications/he.helix.Editor.desktop; do
+            [[ -f "$file" ]] || continue
+            if grep -q '^NoDisplay=' "$file"; then
+                sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$file"
+            else
+                printf '\nNoDisplay=true\n' >> "$file"
+            fi
+        done

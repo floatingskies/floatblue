@@ -1,0 +1,56 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisableRemoteImprovements": true,
+    "DisableFeedbackCommands": true,
+    "DisableSetDesktopBackground": true,
+    "DisablePocket": true,
+    "DontCheckDefaultBrowser": true,
+    "SkipTermsOfUse": true,
+    "NoDefaultBookmarks": true,
+    "FirefoxHome": {
+      "SponsoredTopSites": false,
+      "SponsoredPocket": false,
+      "SponsoredStories": false,
+      "Pocket": false,
+      "Stories": false
+    },
+    "GenerativeAI": {
+      "Enabled": false
+    },
+    "SearchEngines": {
+      "Remove": [
+        "Amazon.com",
+        "eBay",
+        "Perplexity"
+      ]
+    },
+    "Preferences": {
+      "app.shield.optoutstudies.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "app.normandy.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.newtabpage.activity-stream.feeds.telemetry": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.ping-centre.telemetry": {
+        "Value": false,
+        "Status": "default"
+      },
+      "datareporting.healthreport.uploadEnabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "toolkit.telemetry.unified": {
+        "Value": false,
+        "Status": "default"
+      }
+    }
+  }
+}

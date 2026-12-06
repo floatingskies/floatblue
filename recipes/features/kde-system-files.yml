@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# What Plasma takes from the shared files tree on top of the shell and hardening
+# payload: the splash theme for the initramfs, the wallpapers the KDE
+# look-and-feel names, and the GTK defaults GTK apps read so a GTK window opens
+# in Flat Remix instead of Adwaita.
+#
+# dconf, the GDM database, GNOME shell overrides and the GNOME autostart entries
+# stay out: nothing on this image reads them.
+modules:
+  - type: signing
+
+  - from-file: features/shell-files.yml
+
+  - type: files
+    files:
+      - source: system/etc/gtk-3.0
+        destination: /etc/gtk-3.0
+      - source: system/etc/gtk-4.0
+        destination: /etc/gtk-4.0
+      - source: system/etc/plymouth
+        destination: /etc/plymouth
+      - source: system/usr/share/plymouth
+        destination: /usr/share/plymouth
+      - source: system/usr/share/backgrounds
+        destination: /usr/share/backgrounds

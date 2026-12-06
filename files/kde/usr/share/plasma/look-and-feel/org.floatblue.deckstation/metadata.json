@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "floatingskies"
+      }
+    ],
+    "Description": "Flat Remix in Floatblue blue, with a Floatblue wallpaper. The default on Deckstation.",
+    "Id": "org.floatblue.deckstation",
+    "License": "GPL-3.0-or-later",
+    "Name": "Floatblue Deckstation"
+  },
+  "Keywords": "Desktop;Workspace;LookAndFeel;",
+  "X-Plasma-APIVersion": "2",
+  "X-Plasma-MainScript": "defaults"
+}

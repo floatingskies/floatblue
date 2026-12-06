@@ -1,0 +1,17 @@
+[Unit]
+Description=Vaultwarden password server
+After=network-online.target
+
+[Container]
+Image=docker.io/vaultwarden/server:latest
+ContainerName=vaultwarden
+PublishPort=8080:80
+Volume=vaultwarden-data:/data
+Environment=DOMAIN=https://vault.example.invalid
+AutoUpdate=registry
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

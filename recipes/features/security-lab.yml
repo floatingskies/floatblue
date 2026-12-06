@@ -1,10 +1,12 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# The purple team tag: the same machine runs the exercise and writes it up.
+# The security lab: attack, defence and the write-up, on one machine.
 #
-# This is the red team list and the blue team list in one image, plus the two
-# tools that only make sense when both sides sit on the same host: checksec
-# reads a binary's mitigations while the red team is looking at an exploit, and
-# bpftrace traces what actually happened on the box while it was "under attack".
+# This is the union of the old red, blue and purple team tags. Those three
+# images split one workflow into three reinstalls; every desktop edition now
+# carries the whole toolbox, plus the two tools that only make sense when both
+# sides sit on the same host: checksec reads a binary's mitigations while
+# someone is looking at an exploit, and bpftrace traces what actually happened
+# on the box while it was "under attack".
 #
 # Every package was checked against the Fedora 45 repository with
 # `dnf repoquery --available`, and the build fails if one is missing afterwards.
@@ -53,5 +55,5 @@ modules:
         done
         (( missing == 0 )) || exit 1
         install -d -m 755 /etc/floatblue
-        printf '%s\n' purple >/etc/floatblue/team
-        echo "Purple team toolset installed; /etc/floatblue/team records the tag."
+        printf '%s\n' lab >/etc/floatblue/lab
+        echo "Security lab installed; /etc/floatblue/lab records that it is present."

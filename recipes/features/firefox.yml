@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Firefox on the desktop editions: Betterfox for the preferences, a policy file
+# for the things a preference cannot switch off.
+#
+# Betterfox (yokoffing/Betterfox, MIT) is pinned by commit and installed by
+# install-betterfox.sh as a system-wide defaults file, so every profile starts
+# with it and an account keeps its own changes. The policy file in /etc/firefox
+# turns off telemetry, studies, sponsored content and the AI sidebar, and
+# removes the three search engines Betterfox already drops.
+#
+# Neither file locks anything: a user can change a preference in about:config
+# and keep it. This is a quieter default, not a managed browser — that is what
+# the team tags used to be for, and they are gone.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        - firefox
+
+  - type: files
+    files:
+      - source: firefox
+        destination: /
+
+  - type: script
+    scripts:
+      - install-betterfox.sh
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        policies=/etc/firefox/policies/policies.json
+        if [[ ! -s "$policies" ]]; then
+            echo 'error: the Firefox policy file is missing' >&2
+            exit 1
+        fi
+        python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$policies" \
+            || { echo 'error: the Firefox policy file is not valid JSON' >&2; exit 1; }
+        prefs=/usr/lib64/firefox/browser/defaults/preferences/zz-floatblue-betterfox.js
+        if [[ ! -s "$prefs" ]]; then
+            echo 'error: the Betterfox defaults file is missing' >&2
+            exit 1
+        fi
+        echo "Firefox configured: Betterfox defaults and the telemetry-off policy are installed."

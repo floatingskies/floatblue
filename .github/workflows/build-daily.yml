@@ -37,24 +37,21 @@ jobs:
       matrix:
         recipe:
           # gts rides Universal Blue's slowest tag, stable tracks Fedora 44 and
-          # latest the newest build. The three team tags add their own toolset on
-          # top of latest, the dx tag adds the developer toolchains, and every
-          # channel and variant has a MacBook build with the Broadcom Wi-Fi and
-          # camera drivers.
+          # latest the newest build. The team and dx tags are gone: their
+          # toolchains now ship in every desktop edition, so there is one
+          # Workstation and one Deckstation instead of seven permutations.
+          # Each desktop edition also has a Macintosh build with the Broadcom
+          # Wi-Fi and camera drivers, and the two server editions build here too.
           - floatblue-gts.yml
           - floatblue-stable.yml
           - floatblue-latest.yml
-          - floatblue-red-team.yml
-          - floatblue-blue-team.yml
-          - floatblue-purple-team.yml
-          - floatblue-dx.yml
-          - floatblue-dx-macbook.yml
-          - floatblue-macbook.yml
-          - floatblue-stable-macbook.yml
-          - floatblue-gts-macbook.yml
-          - floatblue-red-team-macbook.yml
-          - floatblue-blue-team-macbook.yml
-          - floatblue-purple-team-macbook.yml
+          - floatblue-macintosh.yml
+          - floatblue-stable-macintosh.yml
+          - floatblue-gts-macintosh.yml
+          - floatblue-kde.yml
+          - floatblue-deckstation-macintosh.yml
+          - floatblue-server.yml
+          - floatblue-homecore.yml
     steps:
       # the build is fully handled by the reusable github action
       - name: Build Custom Image

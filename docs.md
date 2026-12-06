@@ -20,7 +20,8 @@ This is a personal project, not an official Fedora or Universal Blue image.
 - [Wallpapers](#wallpapers)
 - [Security tools](#security-tools)
 - [The security lab](#the-security-lab)
-- [Developer experience (dx)](#developer-experience-dx)
+- [The security lab](#the-security-lab)
+- [Developer toolchains](#developer-toolchains)
 - [The Floatblue Appearance app](#the-floatblue-appearance-app)
 - [Desktop layouts](#desktop-layouts)
 - [The Floatblue apps](#the-floatblue-apps)
@@ -51,13 +52,13 @@ sudo bootc switch ghcr.io/floatingskies/floatblue:stable
 systemctl reboot
 ```
 
-`latest` is the other channel; it follows every successful build. On top of
-`latest` sit three team tags — `red-team`, `blue-team` and `purple-team` — and
-every channel and team has a MacBook variant: `macbook` (latest),
-`stable-macbook`, `gts-macbook`, `red-team-macbook`, `blue-team-macbook` and
-`purple-team-macbook`, which add the drivers a MacBook Air needs (see below).
-Your home directory is not touched. The previous deployment stays in the boot
-menu.
+`latest` is the other channel; it follows every successful build. The team tags
+(`red-team`, `blue-team`, `purple-team`) and `dx` are retired: their toolchains
+now ship in every desktop edition, so there is one Workstation and one
+Deckstation. Each desktop edition has a Macintosh variant — `macintosh`,
+`stable-macintosh`, `gts-macintosh` and `deckstation-macintosh` — with the
+drivers these Apple laptops need (see below). Your home directory is not
+touched. The previous deployment stays in the boot menu.
 
 If you are on a non-bootc rpm-ostree system (an older Fedora Silverblue):
 
@@ -245,16 +246,18 @@ run the helper in this repository; it installs the themes, the icons and the
 
 It does not install packages, change repositories or rebuild the image.
 
-### MacBook Air
+### Macintosh
 
-MacBook Air models from 2012 to 2017 need two drivers the stock kernel does not
-carry: the Broadcom BCM4322/BCM4360 Wi-Fi card and the FaceTime HD camera, both
-from RPM Fusion. The `macbook` channel is the `latest` channel with those two
-modules built against the shipped kernel, plus the module loading and power
-settings those machines want:
+Macintosh is the tag family for Apple laptops: MacBook Air models from 2012 to
+2017 need two drivers the stock kernel does not carry — the Broadcom
+BCM4322/BCM4360 Wi-Fi card and the FaceTime HD camera, both from RPM Fusion.
+`macintosh` is the `latest` Workstation image with those two modules built
+against the shipped kernel, plus the module loading and power settings those
+machines want. `stable-macintosh` and `gts-macintosh` are the same on the older
+bases, and `deckstation-macintosh` is the KDE edition with the same drivers:
 
 ```bash
-sudo bootc switch ghcr.io/floatingskies/floatblue:macbook
+sudo bootc switch ghcr.io/floatingskies/floatblue:macintosh
 systemctl reboot
 ```
 
@@ -638,32 +641,32 @@ before the first packet. The full text is in
 `/usr/share/floatblue/security/AUTHORIZED-USE.md` and on the login of every
 team tag.
 
-### Team tags
+### The security lab
 
-That list ships on every channel. Three team tags add the layer above it, and
-each one records itself in `/etc/floatblue/team`, so a machine knows which tag
-it is:
+That list ships on every channel. The `red-team`, `blue-team` and `purple-team`
+tags are gone: `features/security-lab.yml` is their union and it is part of
+every desktop edition, so one machine runs the exercise, defends it and writes
+it up. `/etc/floatblue/lab` records that the lab is present.
 
-- **`red-team`** (`features/red-team.yml`): ettercap and dsniff for layer 2,
-  medusa for authentication, sslscan for TLS, swaks for SMTP, net-snmp-utils and
-  python3-ldap3 for SNMP and directory queries, plus crack.
-- **`blue-team`** (`features/blue-team.yml`): logwatch for the daily digest,
-  psacct for what ran and for how long, dcfldd for hashed forensic images,
-  openscap-utils for the report helpers, and python3-yara, python3-pandas,
-  python3-jinja2 and python3-weasyprint to turn scanner output into a PDF.
-- **`purple-team`** (`features/purple-team.yml`): both lists, plus checksec for
-  binary mitigations and bpftrace for tracing a host that is being attacked.
+- **Attack**: ettercap and dsniff for layer 2, medusa for authentication,
+  sslscan for TLS, swaks for SMTP, net-snmp-utils and python3-ldap3 for SNMP and
+  directory queries, plus crack.
+- **Defend**: logwatch for the daily digest, psacct for what ran and for how
+  long, dcfldd for hashed forensic images, openscap-utils for the report
+  helpers, and python3-yara, python3-pandas, python3-jinja2 and
+  python3-weasyprint to turn scanner output into a PDF.
+- **Both at once**: checksec for binary mitigations and bpftrace for tracing a
+  host that is being attacked.
 
-Each feature checks every package with `rpm -q` after installing and fails the
-build if one is missing, so a tag never ships a toolset with holes in it. All of
-them were checked against the Fedora 45 repository with
-`dnf repoquery --available`; the team tags ride `latest` for that reason.
+The feature checks every package with `rpm -q` after installing and fails the
+build if one is missing, so an image never ships a toolset with holes in it.
 
-## Developer experience (dx)
+## Developer toolchains
 
-`floatblue:dx` and `floatblue:dx-macbook` add `features/dx.yml`: the same idea
-as [bluefin-dx](https://projectbluefin.io) and aurora-dx, extended to game and
-mobile development. The everyday image stays a desktop; the tag is opt-in.
+The `dx` tag is retired as well. `features/developer.yml` is part of Workstation
+and Deckstation: the same idea as [bluefin-dx](https://projectbluefin.io) and
+aurora-dx, extended to game and mobile development, with no separate image to
+switch to.
 
 - **Compilers and build tools**: GCC, Clang/LLD/LLDB, make, CMake, Meson, Ninja,
   autotools and pkg-config.
@@ -1499,13 +1502,13 @@ dconf defaults, `floatblue` syntax and the GTK4 app compilation are all verified
 recipes/
   floatblue-gts.yml                             the GTS channel (slowest base)
   floatblue-stable.yml / floatblue-latest.yml   the Fedora 44 and newest channels
-  floatblue-red-team.yml                        the three team tags, on latest
-  floatblue-blue-team.yml
-  floatblue-purple-team.yml
-  floatblue-macbook.yml                         latest plus the MacBook drivers
-  floatblue-stable-macbook.yml                  the same for 44, gts and each team
-  floatblue-gts-macbook.yml
-  floatblue-{red,blue,purple}-team-macbook.yml
+  floatblue-macintosh.yml                       latest plus the Macintosh drivers
+  floatblue-stable-macintosh.yml                the same on 44 and gts
+  floatblue-gts-macintosh.yml
+  floatblue-kde.yml                             Deckstation, KDE on Kinoite
+  floatblue-deckstation-macintosh.yml           Deckstation plus the drivers
+  floatblue-server.yml                          Serverblue, no desktop
+  floatblue-homecore.yml                        HomeCore, no desktop
   features/
     floatblue.yml          the module list every channel shares
     gnome-desktop.yml     GNOME session tools, extensions, first-party apps
@@ -1514,10 +1517,10 @@ recipes/
     gaming.yml            Steam, launchers, RetroArch
     low-end.yml           zram, earlyoom, power profiles
     overrides.yml         services, OS identity, build checks
-    red-team.yml          the offensive extras the red and purple tags add
-    blue-team.yml         the evidence, inventory and reporting extras
-    purple-team.yml       both lists, plus checksec and bpftrace
-    macbook-drivers.yml   the Broadcom and FaceTime HD step every macbook tag
+    security-lab.yml      attack, defence and reporting, in every desktop edition
+    developer.yml         the compiler and toolchain layer, in every desktop edition
+    firefox.yml           Betterfox defaults plus the telemetry-off policy
+    macintosh-drivers.yml the Broadcom and FaceTime HD step every Macintosh tag
                           shares
     ...                   codecs, fonts, terminal, devops, brew, cockpit,
                           virtualization, integration, universal-blue

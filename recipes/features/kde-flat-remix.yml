@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Flat Remix for the KDE edition: the GTK and icon halves are the same pinned
+# archives the GNOME editions use, and install-flat-remix-kde.sh adds the
+# Plasma pieces — one colour scheme, the aurorae window decorations and the
+# look-and-feel packages.
+#
+# kde-gtk-config is what tells Plasma which GTK theme to hand GTK apps, so the
+# GTK sheet is not dead weight on this image.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        - papirus-icon-theme
+        - gtk-murrine-engine
+        - kde-gtk-config
+        - zstd
+        - tar
+        - curl
+        # The renderer and the splash art are drawn with ImageMagick.
+        - ImageMagick
+
+  - type: script
+    scripts:
+      - install-flat-remix-themes.sh
+      - install-flat-remix-kde.sh
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        # The GTK sheet is shared with the GNOME editions and is the point of
+        # the layer: GTK apps on Deckstation must not open in Adwaita.
+        if [[ ! -f /usr/share/themes/Flat-Remix-GTK-Blue-Dark/gtk-3.0/gtk.css ]]; then
+            echo 'error: the Flat Remix GTK theme is missing after installation' >&2
+            exit 1
+        fi
+        if [[ ! -s /usr/share/icons/Flat-Remix-Blue-Dark/index.theme ]]; then
+            echo 'warning: the Flat Remix icons are missing; Papirus is the fallback' >&2
+        fi
+        if [[ ! -s /usr/share/color-schemes/FlatRemixBlue.colors ]]; then
+            echo 'error: the Flat Remix Plasma colour scheme is missing' >&2
+            exit 1
+        fi
+        if [[ ! -d /usr/share/aurorae/themes/Flat-Remix-Dark ]]; then
+            echo 'warning: the Flat Remix window decorations are missing; Breeze stays' >&2
+        fi
+        if [[ ! -d /usr/share/plasma/look-and-feel/Flat-Remix-Blue-Dark ]]; then
+            echo 'warning: the Flat Remix look-and-feel package is missing' >&2
+        fi
+        # The default look-and-feel names a wallpaper that shipped in the same
+        # files module; a broken image path is a black desktop at first login.
+        if [[ ! -s /usr/share/backgrounds/floatblue/wall-brazil-lencois-maranhenses-day.jpg ]]; then
+            echo 'error: the default wallpaper is missing from /usr/share/backgrounds' >&2
+            exit 1
+        fi
+        echo 'Flat Remix for KDE is in place; Plasma defaults to the blue accent.'

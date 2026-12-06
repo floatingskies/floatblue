@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Serverblue's extra layer: the things a company runs on a server rather than a
+# home box — automation, orchestration clients, virtual machines, a reverse
+# proxy, and docker-compatible tooling for images that expect the docker CLI.
+#
+# `podman-docker` is the honest way to get `docker` on an immutable Fedora
+# host: it is the same container engine behind a compatible command surface,
+# with no daemon of its own to secure. Teams that need Docker Engine itself can
+# layer it with the command the CLI prints.
+#
+# libvirt arrives with Universal Blue's workaround package, so the group,
+# tmpfiles and boot-time fixup are already in place on an immutable system.
+modules:
+  - from-file: features/universal-blue.yml
+
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # Automation and infrastructure as code
+        - ansible-core
+        - opentofu
+        - kubernetes-client
+        - git
+        - gh
+        - python3-pip
+        - ShellCheck
+        # The docker command surface, on podman
+        - podman-docker
+        - docker-compose
+        # Virtual machines
+        - cockpit-machines
+        - libvirt-daemon-config-network
+        - libvirt-daemon-kvm
+        - virt-install
+        - qemu-kvm-core
+        # Edge of the network
+        - nginx
+        - haproxy
+        - keepalived
+        - dnsmasq
+        - nfs-utils
+        # Monitoring
+        - node_exporter
+        - virt-top
+
+  - type: systemd
+    system:
+      enabled:
+        - libvirtd.service
+        - virtqemud.socket
+        - virtnetworkd.socket
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        missing=0
+        for pkg in ansible-core podman-docker libvirt-daemon-kvm cockpit-machines; do
+            if ! rpm -q --quiet "$pkg"; then
+                echo "error: fleet package missing after install: $pkg" >&2
+                missing=1
+            fi
+        done
+        if [[ ! -e /usr/bin/docker ]]; then
+            echo 'error: the docker command is missing; podman-docker installs it' >&2
+            missing=1
+        fi
+        (( missing == 0 )) || exit 1
+        echo 'Fleet tooling ready: ansible, opentofu, kubectl, docker-compatible podman and libvirt.'

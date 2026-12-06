@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# The KDE equivalent of features/integration.yml: FUSE for rootless Podman,
+# the Plasma portal in front of the GTK one, and the thumbnails and file
+# actions that make Dolphin usable without adding a pile of extensions by hand.
+#
+# The GNOME portal is deliberately not installed here: Plasma's session starts
+# xdg-desktop-portal-kde, and two desktop backends in one session is how screen
+# sharing breaks.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        - fuse
+        - fuse3
+        - fuse-common
+        - fuse-overlayfs
+        - fuse-sshfs
+        - ntfs-3g
+        - xdg-desktop-portal
+        - xdg-desktop-portal-kde
+        - xdg-desktop-portal-gtk
+        - kio-extras
+        - kio-admin
+        - ffmpegthumbs
+        - kdegraphics-thumbnailers
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        if ! command -v fusermount3 >/dev/null 2>&1; then
+            echo 'error: fuse3 is required for rootless podman but fusermount3 is missing' >&2
+            exit 1
+        fi
+        if ! rpm -q --quiet xdg-desktop-portal-kde; then
+            echo 'error: xdg-desktop-portal-kde is what Plasma file dialogs and screen sharing use' >&2
+            exit 1
+        fi
+        echo 'KDE integration ready: FUSE 3, the Plasma portal and Dolphin extras.'

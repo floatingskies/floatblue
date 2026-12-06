@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# What Serverblue and HomeCore share: a machine with no desktop that can still
+# be administered, containerised and backed up from the moment it boots.
+#
+# The list is deliberately Fedora-only. Every package here comes from the
+# repositories the base image already trusts, so an update never waits for a
+# third-party rebuild. Things that change weekly (Jellyfin, Immich, Home
+# Assistant) are quadlets that pull an image, not packages baked into an image
+# that is rebuilt once a day.
+#
+# cockpit-podman is the reason the console is useful on a headless host: the
+# same unit file the CLI installs shows up as a service in the browser.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # Containers, the whole point of a server image
+        - podman
+        - podman-compose
+        - buildah
+        - skopeo
+        - containers-common
+        - fuse-overlayfs
+        - slirp4netns
+        # Remote administration and the browser console
+        - openssh-server
+        - cockpit-ws
+        - cockpit-bridge
+        - cockpit-system
+        - cockpit-podman
+        - cockpit-storaged
+        - cockpit-networkmanager
+        - cockpit-selinux
+        - cockpit-files
+        - cockpit-ostree
+        - cockpit-packagekit
+        - tmux
+        - screen
+        # Network, logging and firewall
+        - firewalld
+        - chrony
+        - rsyslog
+        - logrotate
+        - bind-utils
+        - net-tools
+        - socat
+        - nmap-ncat
+        - ethtool
+        - iproute-tc
+        - mtr
+        - tcpdump
+        - nmap
+        - iperf3
+        # The everyday diagnosis kit
+        - htop
+        - btop
+        - iotop-c
+        - glances
+        - sysstat
+        - lsof
+        - strace
+        - psmisc
+        - duf
+        - ncdu
+        - tree
+        - jq
+        - yq
+        - curl
+        - wget
+        # Data, disks and backups
+        - rsync
+        - restic
+        - borgbackup
+        - zstd
+        - xz
+        - zip
+        - unzip
+        - 7zip
+        - smartmontools
+        - nvme-cli
+        - lvm2
+        - mdadm
+        - xfsprogs
+        - btrfs-progs
+        - gdisk
+        - parted
+        # SELinux and audit
+        - policycoreutils-python-utils
+        - setools-console
+        - audit
+
+  - type: systemd
+    system:
+      enabled:
+        - cockpit.socket
+        - podman.socket
+        - sshd.socket
+        - firewalld.service
+        - chronyd.service
+        - rsyslog.service
+        - fstrim.timer
+      disabled:
+        - NetworkManager-wait-online.service
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        missing=0
+        for pkg in podman cockpit-ws cockpit-podman openssh-server firewalld; do
+            if ! rpm -q --quiet "$pkg"; then
+                echo "error: server package missing after install: $pkg" >&2
+                missing=1
+            fi
+        done
+        if ! command -v podman >/dev/null 2>&1; then
+            echo 'error: podman is not on PATH' >&2
+            missing=1
+        fi
+        if [[ ! -x /usr/bin/floatblue-server ]]; then
+            echo 'error: floatblue-server is missing; the server images have no admin helper' >&2
+            missing=1
+        fi
+        for unit in cockpit.socket podman.socket sshd.socket firewalld.service; do
+            if [[ ! -e "/etc/systemd/system/${unit}" && ! -e "/usr/lib/systemd/system/${unit}" ]]; then
+                echo "warning: unit not found, enable step will fail: $unit" >&2
+            fi
+        done
+        if [[ ! -d /usr/share/floatblue/quadlets ]]; then
+            echo 'error: the quadlet examples are missing from /usr/share/floatblue' >&2
+            missing=1
+        fi
+        (( missing == 0 )) || exit 1
+        echo 'Server base ready: podman, cockpit, sshd, firewalld and quadlets.'

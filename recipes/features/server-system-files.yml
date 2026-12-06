@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# Serverblue and HomeCore take the shell payload and the hardening drop-ins
+# (features/shell-files.yml) and nothing else from the desktop tree: no GTK
+# settings, no wallpapers, no splash theme on a machine that boots to a text
+# console.
+modules:
+  - type: signing
+  - from-file: features/shell-files.yml

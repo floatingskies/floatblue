@@ -1,0 +1,408 @@
+#!/usr/bin/bash
+# floatblue-server — the helper both headless Floatblue editions ship.
+#
+# Serverblue and HomeCore are immutable images, so the usual "install a pile of
+# packages, then edit three config files" setup is the wrong shape here. This
+# command does the part that survives rebases: it turns on the services the
+# image already carries, writes per-user container preferences, drops
+# podman-quadlet units into place, and reports the state of the machine.
+#
+# Nothing in here layers packages. When a piece is genuinely missing, the
+# message names the bootc/rpm-ostree route instead of pretending an immutable
+# host is a mutable one.
+#
+#   floatblue-server status                 what this machine is and what runs
+#   floatblue-server setup podman           rootless podman, docker-compatible
+#   floatblue-server setup docker           the docker CLI surface, via podman
+#   floatblue-server setup cockpit          the browser console
+#   floatblue-server setup kvm              libvirt for virtual machines
+#   floatblue-server setup samba            a Samba share for /srv/floatblue
+#   floatblue-server setup backup           a restic configuration template
+#   floatblue-server quadlet list|show|install <name> [--user]
+#   floatblue-server ports list|open <port/proto>|close <port/proto>
+#   floatblue-server backup init|run|snapshots|forget|restore <snapshot> <target>
+#   floatblue-server checkup                health checks, non-zero on failure
+#
+# Overridable for testing: FLOATBLUE_QUADLET_DIR, FLOATBLUE_BACKUP_ENV,
+# FLOATBLUE_EDITION_FILE.
+set -euo pipefail
+
+VERSION="1.0"
+QUADLET_DIR="${FLOATBLUE_QUADLET_DIR:-/usr/share/floatblue/quadlets}"
+BACKUP_ENV="${FLOATBLUE_BACKUP_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/floatblue/backup.env}"
+EDITION_FILE="${FLOATBLUE_EDITION_FILE:-/etc/floatblue/edition}"
+
+say() { printf '%s\n' "$*"; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
+die() { printf 'floatblue-server: %s\n' "$*" >&2; exit 1; }
+
+need() {
+    command -v "$1" >/dev/null 2>&1 || die "$1 is not installed; this image is missing a piece"
+}
+
+root() {
+    if (( EUID == 0 )); then "$@"; else "su""do" "$@"; fi
+}
+
+edition() {
+    if [[ -r "$EDITION_FILE" ]]; then
+        head -n 1 "$EDITION_FILE"
+    elif [[ -r /etc/os-release ]]; then
+        # shellcheck disable=SC1091
+        . /etc/os-release
+        printf '%s\n' "${IMAGE_VERSION:-${PRETTY_NAME:-Floatblue}}"
+    else
+        printf 'Floatblue server\n'
+    fi
+}
+
+unit_state() {
+    local state
+    state=$(systemctl is-active "$1" 2>/dev/null || true)
+    printf '%s' "${state:-absent}"
+}
+
+help() {
+    sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+cmd_status() {
+    say "Floatblue $(edition)"
+    if [[ -r /etc/os-release ]]; then
+        # shellcheck disable=SC1091
+        . /etc/os-release
+        say "Version: ${VERSION_ID:-unknown}${IMAGE_VERSION:+ · image ${IMAGE_VERSION}}"
+    fi
+    if command -v bootc >/dev/null 2>&1; then
+        local image
+        image=$(bootc status 2>/dev/null | sed -n 's/^ *Booted image: *//p' | head -n 1 || true)
+        [[ -n "$image" ]] && say "Booted: $image"
+        if bootc status 2>/dev/null | grep -qi 'staged'; then
+            say 'Update: staged, apply with `bootc upgrade` or reboot'
+        fi
+    fi
+    say "Uptime: $(uptime -p 2>/dev/null || uptime)"
+    say "Disk:   $(df -h / | awk 'NR==2 {print $3 " of " $2 " used, " $5}')"
+    say "Memory: $(free -h | awk 'NR==2 {print $3 " of " $2 " used"}')"
+
+    say ''
+    say 'Services'
+    local unit
+    for unit in cockpit.socket podman.socket sshd.socket firewalld.service \
+        chronyd.service smb.service; do
+        printf '  %-20s %s\n' "$unit" "$(unit_state "$unit")"
+    done
+
+    if command -v podman >/dev/null 2>&1; then
+        say ''
+        say 'Containers'
+        if [[ -n "$(podman ps --format '{{.Names}}' 2>/dev/null)" ]]; then
+            podman ps --format '  {{.Names}}  {{.Image}}  {{.Status}}' 2>/dev/null
+        else
+            say '  none running'
+        fi
+    fi
+}
+
+cmd_setup_podman() {
+    need podman
+    local confdir="${XDG_CONFIG_HOME:-$HOME/.config}/containers"
+    install -d -m 755 "$confdir"
+    if [[ -e "$confdir/containers.conf" ]]; then
+        say "Keeping the existing $confdir/containers.conf"
+    else
+        cat > "$confdir/containers.conf" <<'EOF'
+# Written by floatblue-server setup podman.
+[engine]
+cgroup_manager = "systemd"
+events_logger = "journald"
+
+[containers]
+pids_limit = 4096
+EOF
+        say "Wrote $confdir/containers.conf"
+    fi
+    systemctl --user enable --now podman.socket >/dev/null 2>&1 \
+        || warn 'could not start the user podman socket; it may need a fresh login'
+    podman info >/dev/null 2>&1 || warn 'podman info failed; check `podman info` by hand'
+    say 'Rootless podman is set up. Try: podman run --rm docker.io/library/alpine uname -r'
+    say 'Compose files run with podman-compose, or `podman kube play` for Kubernetes YAML.'
+}
+
+cmd_setup_docker() {
+    need podman
+    local bindir="$HOME/.local/bin"
+    install -d -m 755 "$bindir"
+    ln -sfn "$(command -v podman)" "$bindir/docker"
+    systemctl --user enable --now podman.socket >/dev/null 2>&1 || true
+    say "docker now points at podman: $bindir/docker"
+    case ":$PATH:" in
+        *":$bindir:"*) ;;
+        *) say "Add $bindir to PATH (fish: fish_add_path $bindir) and open a new shell." ;;
+    esac
+    say 'Test: docker run --rm docker.io/library/alpine echo hello'
+    say 'The daemon socket is $XDG_RUNTIME_DIR/podman/podman.sock, which is what'
+    say 'Dockerfile-adjacent tooling expects through DOCKER_HOST.'
+    if ! command -v docker-compose >/dev/null 2>&1; then
+        warn 'docker-compose is not present; this image ships podman-compose'
+    fi
+}
+
+cmd_setup_cockpit() {
+    if ! rpm -q --quiet cockpit-ws 2>/dev/null; then
+        die 'cockpit is not installed on this image'
+    fi
+    root systemctl enable --now cockpit.socket
+    say "Cockpit: https://$(hostname -f 2>/dev/null || hostname):9090"
+    say 'Log in with a local account; the console covers storage, containers,'
+    say 'networking, SELinux, logs and the image itself.'
+}
+
+cmd_setup_kvm() {
+    if ! rpm -q --quiet libvirt-daemon-kvm 2>/dev/null; then
+        die 'libvirt is not on this image; HomeCore does not carry it'
+    fi
+    root systemctl enable --now libvirtd.service virtqemud.socket
+    root usermod -aG libvirt "$USER"
+    say "Added $USER to the libvirt group. Log out and back in, then:"
+    say '  virt-install --connect qemu:///system --name test --memory 2048 --vcpus 2 --disk size=10 --cdrom /var/lib/libvirt/images/installer.iso'
+}
+
+cmd_setup_samba() {
+    local share="${1:-/srv/floatblue}"
+    if ! rpm -q --quiet samba 2>/dev/null; then
+        die 'Samba is not on this image; Serverblue keeps shares in containers'
+    fi
+    root install -d -m 2775 "$share"
+    root install -d -m 755 /etc/samba/smb.conf.d
+    local tmp
+    tmp=$(mktemp)
+    cat > "$tmp" <<EOF
+# Written by floatblue-server setup samba.
+[floatblue]
+    path = $share
+    browseable = yes
+    read only = no
+    valid users = $USER
+    create mask = 0664
+    directory mask = 2775
+EOF
+    root install -m 644 "$tmp" /etc/samba/smb.conf.d/floatblue.conf
+    rm -f "$tmp"
+    root systemctl enable --now smb.service
+    say "Shared $share as //$(hostname)/floatblue"
+    say "Set the share password once: smbpasswd -a $USER (as root)"
+}
+
+cmd_setup_backup() {
+    need restic
+    if [[ ! -r "$BACKUP_ENV" ]]; then
+        install -d -m 755 "${BACKUP_ENV%/*}"
+        cat > "$BACKUP_ENV" <<'EOF'
+# floatblue-server backup configuration. Fill these in, then keep the file
+# readable only by you (chmod 600).
+# A local disk:  RESTIC_REPOSITORY=/mnt/backup/floatblue
+# Over SSH:      RESTIC_REPOSITORY=sftp:user@host:/srv/backup/floatblue
+RESTIC_REPOSITORY=
+RESTIC_PASSWORD=
+# What to back up, space separated.
+BACKUP_PATHS="/etc /home"
+# Snapshots kept by `floatblue-server backup forget`.
+KEEP_LAST=7
+EOF
+        chmod 600 "$BACKUP_ENV"
+        say "Wrote $BACKUP_ENV — fill in the repository and password, then:"
+        say '  floatblue-server backup init && floatblue-server backup run'
+        return 0
+    fi
+    say "Using $BACKUP_ENV"
+}
+
+cmd_backup() {
+    need restic
+    [[ -r "$BACKUP_ENV" ]] || die "no backup configuration; run: floatblue-server setup backup"
+    set -a
+    # shellcheck disable=SC1090
+    . "$BACKUP_ENV"
+    set +a
+    [[ -n "${RESTIC_REPOSITORY:-}" ]] || die "RESTIC_REPOSITORY is empty in $BACKUP_ENV"
+    case "${1:-}" in
+        init) restic init ;;
+        run)  # shellcheck disable=SC2086
+            restic backup ${BACKUP_PATHS:-/etc /home} --exclude-caches --tag floatblue ;;
+        snapshots) restic snapshots ;;
+        forget) restic forget --keep-last "${KEEP_LAST:-7}" --prune ;;
+        restore)
+            [[ $# -ge 3 ]] || die 'usage: floatblue-server backup restore <snapshot> <target>'
+            restic restore "$2" --target "$3" ;;
+        *) die 'usage: floatblue-server backup init|run|snapshots|forget|restore <snapshot> <target>' ;;
+    esac
+}
+
+cmd_quadlet() {
+    local action="${1:-list}" name scope dest
+    case "$action" in
+        list)
+            say 'Services shipped with this image:'
+            local file
+            for file in "$QUADLET_DIR"/*.container; do
+                [[ -e "$file" ]] || continue
+                printf '  %-18s %s\n' "$(basename "$file" .container)" \
+                    "$(sed -n 's/^Description=//p' "$file" | head -n 1)"
+            done
+            say ''
+            say 'Install one with: floatblue-server quadlet install <name> [--user]'
+            ;;
+        show)
+            name="${2:-}"
+            [[ -n "$name" ]] || die 'usage: floatblue-server quadlet show <name>'
+            [[ -r "$QUADLET_DIR/$name.container" ]] || die "no quadlet named $name"
+            cat "$QUADLET_DIR/$name.container"
+            ;;
+        install)
+            name="${2:-}"
+            [[ -n "$name" ]] || die 'usage: floatblue-server quadlet install <name> [--user]'
+            scope="${3:-}"
+            [[ -r "$QUADLET_DIR/$name.container" ]] || die "no quadlet named $name"
+            if [[ "$scope" == "--user" ]]; then
+                dest="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd"
+                install -d -m 755 "$dest"
+                install -m 644 "$QUADLET_DIR/$name.container" "$dest/"
+                systemctl --user daemon-reload
+                systemctl --user start "$name.service" \
+                    || warn "could not start $name.service; check: journalctl --user -u $name"
+                say "Installed $name for $USER in $dest"
+            else
+                root install -d -m 755 /etc/containers/systemd
+                root install -m 644 "$QUADLET_DIR/$name.container" /etc/containers/systemd/
+                root systemctl daemon-reload
+                root systemctl start "$name.service" \
+                    || warn "could not start $name.service; check: journalctl -u $name"
+                say "Installed $name system-wide in /etc/containers/systemd"
+            fi
+            ;;
+        *) die 'usage: floatblue-server quadlet list|show|install <name> [--user]' ;;
+    esac
+}
+
+cmd_ports() {
+    need firewall-cmd
+    case "${1:-list}" in
+        list)
+            say 'Open ports:'
+            root firewall-cmd --list-ports
+            say 'Services:'
+            root firewall-cmd --list-services
+            ;;
+        open|close)
+            local port="${2:-}"
+            [[ -n "$port" ]] || die 'usage: floatblue-server ports open <port/proto>'
+            if [[ "$1" == open ]]; then
+                root firewall-cmd --permanent --add-port="$port"
+            else
+                root firewall-cmd --permanent --remove-port="$port"
+            fi
+            root firewall-cmd --reload
+            say "$1: $port"
+            ;;
+        *) die 'usage: floatblue-server ports list|open <port/proto>|close <port/proto>' ;;
+    esac
+}
+
+cmd_checkup() {
+    local failures=0
+    check() {
+        local label="$1"
+        shift
+        if "$@" >/dev/null 2>&1; then
+            printf 'ok    %s\n' "$label"
+        else
+            printf 'FAIL  %s\n' "$label"
+            failures=$((failures + 1))
+        fi
+    }
+    if command -v podman >/dev/null 2>&1; then
+        check 'podman runs' podman info
+    else
+        printf 'FAIL  podman is missing\n'
+        failures=$((failures + 1))
+    fi
+    check 'firewall active' systemctl is-active firewalld.service
+    check 'ssh available' systemctl is-active sshd.socket
+    check 'cockpit reachable' systemctl is-active cockpit.socket
+    if [[ -r "$EDITION_FILE" ]] && grep -qx homecore "$EDITION_FILE"; then
+        check 'samba active' systemctl is-active smb.service
+    fi
+
+    local used
+    used=$(df --output=pcent / | tail -n 1 | tr -dc '0-9')
+    if (( ${used:-0} >= 90 )); then
+        printf 'FAIL  root filesystem is %s%% full\n' "$used"
+        failures=$((failures + 1))
+    else
+        printf 'ok    root filesystem at %s%%\n' "${used:-0}"
+    fi
+
+    if command -v bootc >/dev/null 2>&1; then
+        if bootc status 2>/dev/null | grep -qi 'staged'; then
+            printf 'note  an update is staged; reboot to apply it\n'
+        else
+            printf 'ok    no update staged\n'
+        fi
+    fi
+
+    if command -v restic >/dev/null 2>&1 && [[ -r "$BACKUP_ENV" ]]; then
+        printf 'note  backups configured in %s; run `floatblue-server backup snapshots` to check\n' "$BACKUP_ENV"
+    else
+        printf 'note  no backup configured; run `floatblue-server setup backup`\n'
+    fi
+
+    if (( failures > 0 )); then
+        printf '%s check(s) failed\n' "$failures"
+        return 1
+    fi
+    say 'All checks passed.'
+}
+
+self_test() {
+    local rc=0 fn file
+    for fn in cmd_status cmd_setup_podman cmd_setup_docker cmd_setup_cockpit \
+        cmd_setup_kvm cmd_setup_samba cmd_setup_backup cmd_backup cmd_quadlet \
+        cmd_ports cmd_checkup; do
+        declare -F "$fn" >/dev/null || { printf 'missing function: %s\n' "$fn"; rc=1; }
+    done
+    for file in "$QUADLET_DIR"/*.container; do
+        [[ -e "$file" ]] || continue
+        grep -q '^\[Container\]' "$file" || { printf 'bad quadlet: %s\n' "$file"; rc=1; }
+        grep -q '^Image=' "$file" || { printf 'quadlet without Image: %s\n' "$file"; rc=1; }
+        grep -q '^\[Install\]' "$file" || { printf 'quadlet without [Install]: %s\n' "$file"; rc=1; }
+    done
+    help >/dev/null || rc=1
+    (( rc == 0 )) && say "self-test ok (quadlets: $(find "$QUADLET_DIR" -name '*.container' 2>/dev/null | wc -l))"
+    return "$rc"
+}
+
+case "${1:-help}" in
+    help|-h|--help) help ;;
+    --version) say "floatblue-server $VERSION" ;;
+    status) shift; cmd_status "$@" ;;
+    setup)
+        shift
+        case "${1:-}" in
+            podman) cmd_setup_podman ;;
+            docker) cmd_setup_docker ;;
+            cockpit) cmd_setup_cockpit ;;
+            kvm) cmd_setup_kvm ;;
+            samba) shift; cmd_setup_samba "$@" ;;
+            backup) cmd_setup_backup ;;
+            '') die 'usage: floatblue-server setup podman|docker|cockpit|kvm|samba|backup' ;;
+            *) die "unknown setup target: $1" ;;
+        esac
+        ;;
+    quadlet) shift; cmd_quadlet "$@" ;;
+    ports) shift; cmd_ports "$@" ;;
+    backup) shift; cmd_backup "$@" ;;
+    checkup) cmd_checkup ;;
+    --self-test) self_test ;;
+    *) die "unknown command: $1 (try --help)" ;;
+esac

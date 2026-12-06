@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: floatblue
+description: >-
+  HomeCore is Floatblue for the machine in the cupboard: Fedora Atomic with
+  podman quadlets for Jellyfin, Home Assistant, Uptime Kuma and Vaultwarden, a
+  Samba share, avahi so the box shows up on the network, restic backups and the
+  same cockpit console, with none of the fleet tooling a company server needs.
+  Automatic container updates, atomic system updates, same signing.
+alt-tags:
+  - homecore
+platforms:
+  - linux/amd64
+  - linux/arm64
+
+base-image: ghcr.io/ublue-os/base-main
+image-version: latest
+
+modules:
+  - type: files
+    files:
+      - source: server
+        destination: /
+
+  - from-file: features/server-system-files.yml
+  - from-file: features/server-common.yml
+  - from-file: features/homecore.yml
+  - from-file: features/codecs.yml
+  - from-file: features/terminal.yml
+  - from-file: features/hardening.yml
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        install -d -m 755 /etc/floatblue
+        printf 'homecore\n' > /etc/floatblue/edition
+        chmod 644 /etc/floatblue/edition

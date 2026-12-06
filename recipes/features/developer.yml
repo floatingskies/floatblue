@@ -1,8 +1,12 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
-# The developer-experience tag (dx), modelled on bluefin-dx and aurora-dx:
-# the toolchains a working developer expects on first boot instead of after an
-# afternoon of layering, plus the game-development and mobile pieces the
-# upstream DX images leave to the user.
+# The developer toolchains, modelled on bluefin-dx and aurora-dx: what a working
+# developer expects on first boot instead of after an afternoon of layering,
+# plus the game-development and mobile pieces the upstream DX images leave to
+# the user.
+#
+# This used to be the opt-in `dx` tag. The tag is gone: Workstation and
+# Deckstation both ship this file, so the desktop and the toolchain arrive
+# together and there is one experience to document.
 #
 # The base image is immutable, so everything here is either an RPM the Fedora
 # repositories already carry or comes from the terminal layer: no Docker
@@ -11,8 +15,8 @@
 # package manager (pip, npm, pnpm, dotnet) keeps its caches in $HOME, which
 # survives every image update.
 #
-# Everything is opt-in: the dx recipes add this file on top of floatblue.yml,
-# the everyday image is unchanged.
+# Nothing here starts a daemon or replaces a system package, so it can be part
+# of the every-day image.
 modules:
   - type: dnf
     install:

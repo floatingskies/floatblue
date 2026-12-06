@@ -45,13 +45,13 @@ import { command, docsNav, ostreeCommand, site } from '../content'
           <li><strong>Without a stick:</strong> QEMU can boot the image directly, and the file can be mounted read-only to look inside it.</li>
         </ul>
 
-        <h2 id="channels">Channels and team tags</h2>
+        <h2 id="channels">Channels and editions</h2>
         <p>
           <code>stable</code> follows Fedora 44 and is the recommended channel. <code>latest</code>
-          moves with every successful build and <code>gts</code> follows Silverblue's slower tag. On top
-          of <code>stable</code> sit <code>red-team</code>, <code>blue-team</code> and
-          <code>purple-team</code>, and every channel and team has a <code>-macbook</code> variant with
-          the drivers a MacBook Air needs.
+          moves with every successful build and <code>gts</code> follows Silverblue's slower tag. The
+          team tags and <code>dx</code> are retired — the security lab and the developer toolchains
+          ship in every desktop edition — and each desktop edition has a <code>-macintosh</code>
+          variant with the drivers an Apple laptop needs.
         </p>
 
         <h2 id="updates">Updates and rollback</h2>

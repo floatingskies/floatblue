@@ -9,8 +9,9 @@
 export const site = {
   name: 'Floatblue',
   tagline: 'Fedora Atomic with the desktop already done.',
-  summary: 'GNOME on Silverblue, with Flat Remix, a dock, the apps for a working day and a security '
-    + 'toolset. One image, atomic updates, no Fedora package patched.',
+  summary: 'Four signed Fedora Atomic images: a GNOME Workstation, a KDE Deckstation, Serverblue '
+    + 'for servers and HomeCore for the box in the cupboard. Flat Remix, the apps for a working '
+    + 'day and a security toolset, no Fedora package patched.',
   repo: 'https://github.com/floatingskies/floatblue',
   docs: 'https://github.com/floatingskies/floatblue/blob/main/docs.md',
   issues: 'https://github.com/floatingskies/floatblue/issues',
@@ -21,8 +22,95 @@ export const site = {
   image: 'ghcr.io/floatingskies/floatblue',
 }
 
+// The base release the latest channel tracks, shown in the hero badge.
+export const release = { base: 45, channel: 'latest' }
+
+export const editions = [
+  {
+    slug: 'workstation',
+    label: 'Workstation',
+    name: 'Floatblue',
+    headline: 'The desktop, already done',
+    short: 'Workstation',
+    tag: 'stable',
+    base: 'Universal Blue Silverblue',
+    desktop: 'GNOME on Wayland',
+    moves: 'Daily',
+    status: 'The default',
+    blurb: 'The image the project started as: a GNOME desk with the setup already done.',
+    points: [
+      'Flat Remix in eight colours, day and night, with the dock and the tray',
+      'A security toolset, plus the red, blue and purple team tags',
+      'The dx tag for Node, .NET, Go, Rust, Android and game development',
+      'Wallpapers, splash screen and the Floatblue GTK4 tools',
+    ],
+    note: 'Also on gts and latest channels, and as macintosh for Apple laptops with the Broadcom Wi-Fi and camera drivers.',
+  },
+  {
+    slug: 'deckstation',
+    label: 'Deckstation',
+    name: 'Deckstation',
+    headline: 'The same machine, in Plasma',
+    short: 'Deckstation',
+    tag: 'deckstation',
+    base: 'Universal Blue Kinoite',
+    desktop: 'KDE Plasma 6',
+    moves: 'Daily',
+    status: 'New · draft',
+    blurb: 'The same image with Plasma 6 instead of GNOME, wearing Flat Remix for KDE.',
+    points: [
+      'Flat Remix Plasma colour scheme, window decorations and look-and-feel',
+      'The same Flat Remix GTK sheet, so GTK apps match Plasma',
+      'Dolphin thumbnails, KIO admin actions and the Plasma portal',
+      'Codecs, the terminal setup, developer tools and the security stack',
+    ],
+    note: 'Draft: the Plasma theme is the part most likely to need a fix. The base, codecs and tooling are the same as Workstation, and deckstation-macintosh adds the Apple laptop drivers.',
+  },
+  {
+    slug: 'serverblue',
+    label: 'Server',
+    name: 'Serverblue',
+    headline: 'The server you can hand over',
+    short: 'Serverblue',
+    tag: 'serverblue',
+    base: 'Fedora Atomic, no desktop',
+    desktop: 'Cockpit in a browser',
+    moves: 'Daily',
+    status: 'New',
+    blurb: 'No desktop, the whole admin kit: the image a company server can be handed.',
+    points: [
+      'podman, podman-compose, buildah, skopeo and automatic container updates',
+      'Cockpit with podman, storage, network and SELinux panels',
+      'Ansible, OpenTofu, kubectl, docker-compatible podman and libvirt',
+      'floatblue-server: services, quadlets, ports, backups, checkup',
+    ],
+    note: 'Docker images run through podman with a docker-compatible command; no second daemon to secure.',
+  },
+  {
+    slug: 'homecore',
+    label: 'CoreOS',
+    name: 'HomeCore',
+    headline: 'The box in the cupboard',
+    short: 'HomeCore',
+    tag: 'homecore',
+    base: 'Fedora Atomic, no desktop',
+    desktop: 'Podman quadlets',
+    moves: 'Daily',
+    status: 'New',
+    blurb: 'The CoreOS idea for a home server: one purpose, automatic updates, services as units.',
+    points: [
+      'Jellyfin, Home Assistant, Uptime Kuma and Vaultwarden quadlets',
+      'A Samba share and avahi, so the box appears on the network',
+      'restic backups, SMART tools and the same Cockpit console',
+      'No compilers and no fleet tooling: nothing a home box will not use',
+    ],
+    note: 'Fedora CoreOS itself ships no package manager, so HomeCore keeps the model — quadlets, automatic updates, no desktop — on the Fedora Atomic base.',
+  },
+]
+
 export const pages = [
   { label: 'Home', to: '/' },
+  { label: 'Editions', to: '/editions' },
   { label: 'What’s inside', to: '/inside' },
   { label: 'Download', to: '/download' },
   { label: 'Docs', to: '/docs' },
@@ -56,6 +144,13 @@ export const features = [
     title: 'Apps, not a menu of duplicates',
     body: 'One text editor, one calculator, one store: Floatblue’s own GTK4 apps where Fedora would ship a second.',
     tag: 'Apps',
+  },
+  {
+    title: 'A quieter Firefox',
+    body: 'Betterfox ships as system-wide defaults, and a policy turns off telemetry, studies, '
+      + 'sponsored new-tab content and the AI sidebar. Nothing is locked: change a preference and '
+      + 'it stays changed.',
+    tag: 'Browser',
   },
   {
     title: 'A security lab, with a gate',
@@ -122,12 +217,7 @@ export const channels = [
   },
 ]
 
-export const teamTags = [
-  { name: 'red-team', note: 'Offensive tooling on top of stable.' },
-  { name: 'blue-team', note: 'Detection and forensics on top of stable.' },
-  { name: 'purple-team', note: 'Both sets, for people who switch sides.' },
-  { name: 'dx', note: 'Node/TypeScript, .NET/C#, Go, Rust, GTK, Android and game development.' },
-]
+
 
 export const labTools = [
   { group: 'Red team', items: ['Metasploit', 'MITRE Caldera', 'Atomic Red Team', 'Sliver', 'BloodHound', 'Nmap', 'Impacket', 'Wireshark', 'Stratus Red Team', 'Garak'] },
@@ -173,6 +263,10 @@ export const repos = [
     url: 'https://github.com/float-labs-devel/yogurt',
   },
 ]
+
+export function editionSwitch(tag: string) {
+  return `sudo bootc switch ${site.image}:${tag}\nsystemctl reboot`
+}
 
 export const command = `sudo bootc switch ${site.image}:stable
 systemctl reboot`

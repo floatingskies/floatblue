@@ -223,13 +223,14 @@ box is a Gentoo tree with that tooling kept working by `/usr/bin/ego`: `ego
 sync`, `ego profile`, `ego query` and `ego doc`, with `epro` as the shortcut
 for `ego profile`. `floatblue funtoo` tells the rest.
 
-## Developer experience (dx)
+## Developer toolchains
 
-The `dx` tag adds the toolchains the everyday image leaves out, in the spirit of
-bluefin-dx and aurora-dx: GCC, Clang, make, CMake, Meson and Ninja; Node.js with
-npm and pnpm; .NET/C#; Python with pip and mypy; Go; Rust; the GTK4,
-libadwaita and GtkSourceView headers; Android platform-tools; Godot and Blender.
-Podman and distrobox are already there, so no Docker daemon is added.
+Every desktop edition carries the toolchains, in the spirit of bluefin-dx and
+aurora-dx: GCC, Clang, make, CMake, Meson and Ninja; Node.js with npm and pnpm;
+.NET/C#; Python with pip and mypy; Go; Rust; the GTK4, libadwaita and
+GtkSourceView headers; Android platform-tools; Godot and Blender. Podman and
+distrobox are already there, so no Docker daemon is added. There is no separate
+`dx` tag to switch to any more: the toolchain is part of the image.
 
 ```
 yogurt dx
@@ -241,10 +242,11 @@ Studio comes from the JetBrains Toolbox Flatpak.
 
 ## Security tools and the lab
 
-Every channel carries the native toolset: nmap, Wireshark, Suricata, Impacket,
-Hydra, Hashcat, radare2, YARA, ClamAV, Lynis, OpenSCAP and the rest. The
-`red-team`, `blue-team` and `purple-team` tags add their layer on top, and the
-`dx` tag adds the developer toolchains.
+Every desktop edition carries the whole native toolset: nmap, Wireshark,
+Suricata, Impacket, Hydra, Hashcat, radare2, YARA, ClamAV, Lynis, OpenSCAP and
+the rest, plus the lab layer (ettercap, medusa, sslscan, logwatch, psacct,
+dcfldd, checksec, bpftrace and the report chain). The red, blue and purple team
+tags are gone: the union ships in the image and `/etc/floatblue/lab` records it.
 
 The tools Fedora does not package are reached through `yogurt lab`:
 Metasploit, Caldera, Atomic Red Team, Sliver, BloodHound, Garak, Stratus Red

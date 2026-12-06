@@ -1,0 +1,18 @@
+[Unit]
+Description=Jellyfin media server
+After=network-online.target
+
+[Container]
+Image=docker.io/jellyfin/jellyfin:latest
+ContainerName=jellyfin
+PublishPort=8096:8096
+Volume=jellyfin-config:/config
+Volume=jellyfin-cache:/cache
+Volume=/srv/media:/media:ro
+AutoUpdate=registry
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

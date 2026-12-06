@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: floatblue
+description: >-
+  Deckstation for Macintosh laptops (MacBook Air, 2012-2017): the KDE edition on
+  Kinoite main with Plasma 6, the Flat Remix theme, the same developer and
+  security toolchains, plus the Broadcom Wi-Fi and FaceTime HD camera drivers
+  from RPM Fusion and the panel and suspend settings these machines need.
+alt-tags:
+  - deckstation-macintosh
+platforms:
+  - linux/amd64
+
+base-image: ghcr.io/ublue-os/kinoite-main
+image-version: latest
+
+modules:
+  - type: files
+    files:
+      - source: kde
+        destination: /
+
+  - from-file: features/kde-system-files.yml
+  - from-file: features/kde-flat-remix.yml
+  - from-file: features/codecs.yml
+  - from-file: features/fonts.yml
+  - from-file: features/terminal.yml
+  - from-file: features/devops.yml
+  - from-file: features/developer.yml
+  - from-file: features/kde-integration.yml
+  - from-file: features/gaming.yml
+  - from-file: features/firefox.yml
+  - from-file: features/security.yml
+  - from-file: features/security-lab.yml
+  - from-file: features/hardening.yml
+  - from-file: features/low-end.yml
+  - from-file: features/universal-blue.yml
+  - from-file: features/brew.yml
+  - from-file: features/cockpit.yml
+  - from-file: features/kde-overrides.yml
+  # akmod-wl is not part of Universal Blue's akmods collection, so the Broadcom
+  # modules are compiled here against the kernel the image ships.
+  - from-file: features/macintosh-drivers.yml
+
+  # The splash theme is the same one the GNOME editions boot into; the driver
+  # and the theme both have to be in the initramfs, so this runs last.
+  - type: initramfs
+  - type: script
+    scripts:
+      - verify-splash-initramfs.sh

@@ -4,11 +4,12 @@ import PageHero from '../components/PageHero.vue'
 import {
   channels,
   command,
+  editions,
+  editionSwitch,
   isoPattern,
   ostreeCommand,
   quickSteps,
   site,
-  teamTags,
   verifyCommand,
 } from '../content'
 </script>
@@ -25,6 +26,28 @@ import {
         <a class="btn btn-quiet btn-lg" :href="site.releases" rel="noopener noreferrer">All releases</a>
       </div>
     </PageHero>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="h-section">Which edition</h2>
+        <p>Four tags, one base image. The command under each one switches an existing atomic system.</p>
+      </div>
+
+      <div class="edition-grid">
+        <article v-for="edition in editions" :key="edition.slug" class="edition-card">
+          <span class="card-tag">{{ edition.label }}</span>
+          <h3>{{ edition.name }}</h3>
+          <p>{{ edition.blurb }}</p>
+          <span class="edition-meta">{{ edition.base }} · {{ edition.desktop }}</span>
+          <code class="edition-command">bootc switch {{ site.image }}:{{ edition.tag }}</code>
+          <RouterLink class="edition-link" :to="`/editions#${edition.slug}`">Details →</RouterLink>
+        </article>
+      </div>
+
+      <div style="margin-top: 1.5rem">
+        <CommandBlock label="Switch to Serverblue and reboot" :text="editionSwitch('serverblue')" />
+      </div>
+    </section>
 
     <section class="section">
       <div class="section-head">
@@ -115,7 +138,7 @@ import {
     <section id="tags" class="section">
       <div class="section-head">
         <h2 class="h-section">Channels</h2>
-        <p>Every channel has a <code>-macbook</code> variant that adds the drivers a MacBook Air needs.</p>
+        <p>Each desktop edition has a <code>-macintosh</code> variant that adds the drivers an Apple laptop needs.</p>
       </div>
 
       <div class="table-wrap">
@@ -142,12 +165,11 @@ import {
         </table>
       </div>
 
-      <div class="grid grid-3" style="margin-top: 1rem">
-        <div v-for="tag in teamTags" :key="tag.name" class="card card-flat">
-          <h3><code>{{ tag.name }}</code></h3>
-          <p>{{ tag.note }}</p>
-        </div>
-      </div>
+      <p style="margin-top: 1.5rem; font-size: 0.92rem">
+        The <code>red-team</code>, <code>blue-team</code>, <code>purple-team</code> and <code>dx</code>
+        tags are retired: their toolchains now ship in every desktop edition, so there is one
+        Workstation and one Deckstation.
+      </p>
     </section>
 
     <section class="section">

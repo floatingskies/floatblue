@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+# HomeCore: the home-server layer. Fedora CoreOS is the model — one purpose,
+# automatic updates, services declared as container units rather than installed
+# into the host — but CoreOS itself has no package manager, so BlueBuild cannot
+# layer on it. HomeCore keeps the model on the Fedora Atomic base: the same
+# quadlets, the same podman, a NAS share and the update timers.
+#
+# The services ship as .container quadlets under /usr/share/floatblue/quadlets
+# and are installed on demand with `floatblue-server quadlet install <name>`.
+# Nothing pulls an image at boot until the operator asks for it.
+modules:
+  - type: dnf
+    install:
+      skip-unavailable: true
+      packages:
+        # A NAS share people can actually browse
+        - samba
+        - samba-client
+        - cifs-utils
+        - avahi
+        # Drive health and SMART in the console
+        - smartmontools
+        - nvme-cli
+        - hdparm
+
+  - type: systemd
+    system:
+      enabled:
+        - smb.service
+        - avahi-daemon.service
+        - podman-auto-update.timer
+
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        missing=0
+        for pkg in samba avahi; do
+            if ! rpm -q --quiet "$pkg"; then
+                echo "error: home server package missing after install: $pkg" >&2
+                missing=1
+            fi
+        done
+        if [[ ! -s /etc/samba/smb.conf ]]; then
+            echo 'warning: /etc/samba/smb.conf is missing; shares need it before smb.service starts' >&2
+        fi
+        if [[ ! -d /usr/share/floatblue/quadlets ]]; then
+            echo 'error: the quadlet examples are missing from /usr/share/floatblue' >&2
+            missing=1
+        fi
+        (( missing == 0 )) || exit 1
+        echo 'HomeCore ready: Samba, avahi and the container service catalogue.'

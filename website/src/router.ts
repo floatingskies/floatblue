@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomePage from './pages/HomePage.vue'
 import InsidePage from './pages/InsidePage.vue'
+import EditionsPage from './pages/EditionsPage.vue'
 import DownloadPage from './pages/DownloadPage.vue'
 import DocsPage from './pages/DocsPage.vue'
 import AboutPage from './pages/AboutPage.vue'
@@ -14,6 +15,7 @@ export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomePage, meta: { title: 'Floatblue — Fedora Atomic with the desktop done' } },
+    { path: '/editions', name: 'editions', component: EditionsPage, meta: { title: 'Editions — Floatblue' } },
     { path: '/inside', name: 'inside', component: InsidePage, meta: { title: 'What’s inside — Floatblue' } },
     { path: '/download', name: 'download', component: DownloadPage, meta: { title: 'Download and install — Floatblue' } },
     { path: '/docs', name: 'docs', component: DocsPage, meta: { title: 'User guide — Floatblue' } },
