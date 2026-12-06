@@ -12,6 +12,7 @@ set -euo pipefail
 
 BASE_OS_RELEASE="${BASE_OS_RELEASE:-/etc/os-release}"
 OUT_OS_RELEASE="${OUT_OS_RELEASE:-/usr/lib/os-release}"
+OUT_SYSTEM_RELEASE="${OUT_SYSTEM_RELEASE:-/etc/system-release}"
 
 get_kv() {
     local key="$1"
@@ -54,7 +55,11 @@ VERSION="${RELEASE_TYPE}-${BASE_VERSION_ID}.$(date -u +%Y%m%d).1"
     if [[ -n "$BASE_VERSION_CODENAME" ]]; then
         printf 'VERSION_CODENAME="%s"\n' "$BASE_VERSION_CODENAME"
     fi
-    printf 'PRETTY_NAME="%s"\n' "$IMAGE_NAME"
+    # The version belongs in PRETTY_NAME: kernel-install copies it verbatim into
+    # the title of every /boot/loader/entries file it writes, so this is what
+    # GRUB and bootc show. "Floatblue" alone left the boot menu looking like a
+    # development build.
+    printf 'PRETTY_NAME="%s %s"\n' "$IMAGE_NAME" "$BASE_VERSION_ID"
     printf 'ANSI_COLOR="0;38;2;56;189;248"\n'
     printf 'LOGO=floatblue\n'
     printf 'CPE_NAME="cpe:/o:%s:%s:%s"\n' "$IMAGE_ID" "$IMAGE_ID" "$BASE_VERSION_ID"
@@ -70,6 +75,6 @@ VERSION="${RELEASE_TYPE}-${BASE_VERSION_ID}.$(date -u +%Y%m%d).1"
     printf 'VARIANT_ID="%s"\n' "$IMAGE_ID"
 } > "$OUT_OS_RELEASE"
 
-printf 'Floatblue release %s (%s)\n' "$BASE_VERSION_ID" "$RELEASE_TYPE" > /etc/system-release
+printf 'Floatblue release %s (%s)\n' "$BASE_VERSION_ID" "$RELEASE_TYPE" > "$OUT_SYSTEM_RELEASE"
 
 echo "Wrote $OUT_OS_RELEASE: $IMAGE_NAME ($IMAGE_ID), channel $RELEASE_TYPE, Fedora $BASE_VERSION_ID"

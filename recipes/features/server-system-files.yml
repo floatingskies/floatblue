@@ -6,3 +6,10 @@
 modules:
   - type: signing
   - from-file: features/shell-files.yml
+
+  # bootc, the GRUB entry titles and every kernel installed into a deployment
+  # read /usr/lib/os-release. Without this the server images reported Fedora
+  # Linux instead of Floatblue.
+  - type: script
+    scripts:
+      - set-os-release.sh

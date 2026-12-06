@@ -5,15 +5,15 @@
 # 99-floatblue-wallpaper next to this file, and a later file wins, so a user's
 # own picture overrides the values below without editing them.
 #
-# The picture is Kali's cubes, shipped in /usr/share/backgrounds/floatblue,
+# The picture is the signal glitch, shipped in /usr/share/backgrounds/floatblue,
 # which GDM can read. The greeter's stylesheet bundles the same file darkened to
 # 65%, so the name and the password field stay readable over it. GTK is Flat-Remix-GTK-Blue-Dark with Flat-Remix icons and Inter: this
 # file is loaded because /etc/dconf/profile/gdm names system-db:gdm. The GNOME
 # Shell half of the greeter is Flat Remix too, but that comes from the compiled
 # gresource `floatblue gdm theme` builds, not from dconf.
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/backgrounds/floatblue/kali-cubes.jpg'
-picture-uri-dark='file:///usr/share/backgrounds/floatblue/kali-cubes.jpg'
+picture-uri='file:///usr/share/backgrounds/floatblue/glitch-signal.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/floatblue/glitch-signal.jpg'
 primary-color='#0f1416'
 
 [org/gnome/desktop/interface]

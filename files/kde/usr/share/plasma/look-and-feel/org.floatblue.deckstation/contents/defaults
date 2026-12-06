@@ -31,5 +31,9 @@ name=default
 # The wallpaper in a look-and-feel is a plain [Wallpaper] Image, the shape
 # Breeze uses with Image=Next. The nested wallpaper-plugin group that
 # /etc/plasmalogin.conf uses is not read here.
+#
+# The signal glitch picture is the Floatblue mark the boot splash plays and the
+# one the GNOME editions set on the desktop and the login screen, so every
+# edition starts on the same image.
 [Wallpaper]
-Image=file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg
+Image=file:///usr/share/backgrounds/floatblue/glitch-signal.jpg

@@ -66,8 +66,8 @@ schedules, package availability and hardware testing can change the order.
 - App icons are separate Flat Remix style drawings, one per function, from
   `render-floatblue-icons.py`.
 - The boot screen is Fedora's spinner, unmodified.
-- The desktop, lock screen and greeter start on
-  `brazil-lencois-maranhenses-day.jpg`. `floatblue wallpaper` changes it, and
+- The desktop, lock screen and greeter start on `glitch-signal.jpg`, the
+  Floatblue mark the boot splash plays. `floatblue wallpaper` changes it, and
   `floatblue gdm apply` carries the choice to the greeter when asked.
 
 ### Applications

@@ -24,6 +24,9 @@ modules:
     scripts:
       - install-flat-remix-themes.sh
       - install-flat-remix-kde.sh
+      # Plasma's picker only lists wallpaper packages, so the pictures are
+      # wrapped into one package each as well as kept in /usr/share/backgrounds.
+      - install-plasma-wallpapers.sh
 
   - type: script
     snippets:
@@ -44,14 +47,25 @@ modules:
         fi
         if [[ ! -d /usr/share/aurorae/themes/Flat-Remix-Dark ]]; then
             echo 'warning: the Flat Remix window decorations are missing; Breeze stays' >&2
+        elif [[ ! -f /usr/share/aurorae/themes/Flat-Remix-Dark/metadata.desktop ]]; then
+            # Aurorae lists a theme directory by its metadata.desktop; without
+            # it the decoration plugin skips the theme and KWin stays on Breeze.
+            echo 'error: the Flat Remix decoration has no metadata.desktop; aurorae would not list it' >&2
+            exit 1
         fi
         if [[ ! -d /usr/share/plasma/look-and-feel/Flat-Remix-Blue-Dark ]]; then
             echo 'warning: the Flat Remix look-and-feel package is missing' >&2
         fi
-        # The default look-and-feel names a wallpaper that shipped in the same
-        # files module; a broken image path is a black desktop at first login.
-        if [[ ! -s /usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg ]]; then
+        # The look-and-feel and the login screen name a wallpaper that shipped
+        # in the same files module; a broken image path is a black desktop at
+        # first login.
+        if [[ ! -s /usr/share/backgrounds/floatblue/glitch-signal.jpg ]]; then
             echo 'error: the default wallpaper is missing from /usr/share/backgrounds' >&2
+            exit 1
+        fi
+        # The picker needs a package, or the pictures are invisible in Plasma.
+        if [[ ! -s /usr/share/wallpapers/Floatblue-glitch-signal/contents/images/1920x1080.jpg ]]; then
+            echo 'error: the Plasma wallpaper packages were not built' >&2
             exit 1
         fi
         echo 'Flat Remix for KDE is in place; Plasma defaults to the blue accent.'

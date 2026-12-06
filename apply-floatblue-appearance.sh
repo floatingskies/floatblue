@@ -36,7 +36,7 @@ CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR="$CFG/floatblue/theme-backup-$STAMP"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-WALLPAPER="${FLOATBLUE_WALLPAPER:-/usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg}"
+WALLPAPER="${FLOATBLUE_WALLPAPER:-/usr/share/backgrounds/floatblue/glitch-signal.jpg}"
 
 say() {
     printf 'floatblue: %s\n' "$*"
@@ -434,9 +434,18 @@ apply_plasma() {
 
     # KWin 6 only finds an aurorae theme through the decoration library and the
     # __aurorae__svg__ prefix; with no theme installed, Breeze is what it has.
+    # Plasma 6.8 loads KDecoration3 plugins out of org.kde.kdecoration3, where
+    # the plugin is org.kde.kwin.aurorae.v2: naming org.kde.kwin.aurorae there
+    # loads the retired KDecoration2 one and the desktop keeps Breeze titlebars.
     if plasma_aurorae_installed; then
         library=org.kde.kwin.aurorae
         theme="__aurorae__svg__$AURORAE_THEME"
+        for candidate in /usr/lib64/qt6/plugins/org.kde.kdecoration3 \
+            /usr/lib/qt6/plugins/org.kde.kdecoration3; do
+            if [[ -f "$candidate/org.kde.kwin.aurorae.v2.so" ]]; then
+                library=org.kde.kwin.aurorae.v2
+            fi
+        done
     else
         library=org.kde.breeze
         theme=Breeze

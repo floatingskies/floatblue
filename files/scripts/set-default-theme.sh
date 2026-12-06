@@ -14,7 +14,7 @@ GTK4_FILE="${GTK4_FILE:-/etc/gtk-4.0/settings.ini}"
 THEMES_DIR="${THEMES_DIR:-/usr/share/themes}"
 ICONS_DIR="${ICONS_DIR:-/usr/share/icons}"
 SKIP_DCONF_UPDATE="${SKIP_DCONF_UPDATE:-no}"
-DEFAULT_WALLPAPER="${FLOATBLUE_DEFAULT_WALLPAPER:-/usr/share/backgrounds/floatblue/floatblue-default.jpg}"
+DEFAULT_WALLPAPER="${FLOATBLUE_DEFAULT_WALLPAPER:-/usr/share/backgrounds/floatblue/glitch-signal.jpg}"
 
 warn() {
     printf 'warning: %s\n' "$*" >&2

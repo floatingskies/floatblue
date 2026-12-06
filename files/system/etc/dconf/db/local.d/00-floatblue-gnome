@@ -22,13 +22,16 @@ clock-show-weekday=true
 show-battery-percentage=true
 enable-hot-corners=false
 
+# The signal glitch picture is Floatblue's own mark, the one the boot splash
+# plays and the greeter shows, so the desktop, the lock screen and the login
+# screen start on the same image on every edition.
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg'
-picture-uri-dark='file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg'
+picture-uri='file:///usr/share/backgrounds/floatblue/glitch-signal.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/floatblue/glitch-signal.jpg'
 primary-color='#0f1416'
 
 [org/gnome/desktop/screensaver]
-picture-uri='file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg'
+picture-uri='file:///usr/share/backgrounds/floatblue/glitch-signal.jpg'
 primary-color='#0f1416'
 
 [org/gnome/desktop/wm/preferences]

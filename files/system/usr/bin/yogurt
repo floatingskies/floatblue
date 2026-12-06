@@ -22,7 +22,7 @@
 set -euo pipefail
 
 WALLPAPER_DIR="${FLOATBLUE_WALLPAPER_DIR:-/usr/share/backgrounds/floatblue}"
-DEFAULT_WALLPAPER="$WALLPAPER_DIR/brazil-lencois-maranhenses-day.jpg"
+DEFAULT_WALLPAPER="$WALLPAPER_DIR/glitch-signal.jpg"
 THEMES_DIR="${FLOATBLUE_THEMES_DIR:-/usr/share/themes}"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/floatblue"
 STATE_FILE="$CONFIG_DIR/settings.conf"

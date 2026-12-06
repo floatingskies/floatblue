@@ -94,6 +94,27 @@ modules:
                 -e 's|^theme=__aurorae__svg__Flat-Remix-Dark$|theme=Breeze|' "$lnf_defaults"
             echo 'warning: the Flat Remix decorations are missing; the look-and-feel keeps Breeze' >&2
         fi
+        # The window decoration is kwinrc, and the look-and-feel only writes it
+        # when Plasma applies the theme — which it does for a new account, not
+        # for one that already existed. A system kwinrc hands every account the
+        # Flat Remix titlebars, and it also has to name the right plugin: KWin
+        # 6.8 loads KDecoration3 plugins out of org.kde.kdecoration3, where the
+        # aurorae plugin is org.kde.kwin.aurorae.v2. The old name loads the
+        # retired KDecoration2 one and the desktop keeps the generic Breeze
+        # titlebars.
+        decoration_library=org.kde.breeze
+        decoration_theme=Breeze
+        if [[ -d /usr/share/aurorae/themes/Flat-Remix-Dark ]]; then
+            decoration_library=org.kde.kwin.aurorae
+            decoration_theme=__aurorae__svg__Flat-Remix-Dark
+            if [[ -f /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so ]]; then
+                decoration_library=org.kde.kwin.aurorae.v2
+            fi
+        fi
+        mkdir -p /etc/xdg
+        printf '[org.kde.kdecoration2]\nlibrary=%s\ntheme=%s\n' \
+            "$decoration_library" "$decoration_theme" >/etc/xdg/kwinrc
+        echo "window decoration: $decoration_library $decoration_theme"
         echo "login screen: $lnf and $(basename "$wallpaper")"
         # Qt6 Settings is a diagnostic for the Qt integration, and Helix is a
         # terminal editor with its own `hx` command: mark both NoDisplay

@@ -27,7 +27,7 @@
 # so use sudo or pkexec. --status, --dry-run and --help do not need it.
 set -euo pipefail
 
-DEFAULT_WALLPAPER="${FLOATBLUE_DEFAULT_WALLPAPER:-/usr/share/backgrounds/floatblue/kali-cubes.jpg}"
+DEFAULT_WALLPAPER="${FLOATBLUE_DEFAULT_WALLPAPER:-/usr/share/backgrounds/floatblue/glitch-signal.jpg}"
 GDM_HOME="${GDM_HOME:-}"
 GDM_USER="${GDM_USER:-}"
 GDM_GROUP="${GDM_GROUP:-}"

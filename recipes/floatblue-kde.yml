@@ -49,3 +49,11 @@ modules:
   - type: script
     scripts:
       - verify-splash-initramfs.sh
+
+  # Last word on the name. /usr/lib/os-release is what bootc, the greeter and
+  # every kernel installed into a deployment read, and kernel-install copies
+  # PRETTY_NAME verbatim into the GRUB entry title. Without this the KDE
+  # editions booted as "Fedora Linux" while the GNOME ones said Floatblue.
+  - type: script
+    scripts:
+      - set-os-release.sh

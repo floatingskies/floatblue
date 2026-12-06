@@ -558,9 +558,15 @@ The fifteen drawn wallpapers are code, not photography and not a model: each one
 is a deterministic drawing over the same flame mark, at 3840x2160, so a rebuild
 reproduces the exact file.
 
+Plasma's wallpaper picker only lists wallpaper packages, so the KDE edition also
+wraps every picture into one under `/usr/share/wallpapers/Floatblue-<name>` —
+`metadata.json`, a 640x360 thumbnail and 16:9 crops at 1920x1080 and 3840x2160,
+the format Plasma asks for. They are built from the same files, so the picker
+and `/usr/share/backgrounds/floatblue` never disagree.
+
 The photographs come from Wikimedia Commons under their own licences, which are
 listed with the photographer and the file page in [Credits](#credits). The
-default is `brazil-lencois-maranhenses-day.jpg`; change it with
+default is `glitch-signal.jpg`, Floatblue's own mark; change it with
 `yogurt wallpaper set`, `next` or `random`, in Settings, or in **Floatblue
 Appearance**.
 
@@ -988,9 +994,9 @@ Plasma appearance instead. Deckstation therefore themes it from the same files
 as the desktop instead of from a copy. `/etc/xdg/kdeglobals` names the
 `org.floatblue.deckstation` look-and-feel — Flat Remix Blue, Flat Remix icons,
 Inter — and the greeter reads that file through the normal config path.
-`/etc/plasmalogin.conf` adds what the greeter keeps for itself: the default
-Lençóis Maranhenses day picture as the background, the clock, and no screen
-blanking while it waits at the prompt. The greeter's own account can read
+`/etc/plasmalogin.conf` adds what the greeter keeps for itself: the signal
+glitch picture as the background, the clock, and no screen blanking while it
+waits at the prompt. The greeter's own account can read
 `/usr/share/backgrounds/floatblue`, so nothing is copied into a home directory.
 
 **System Settings → Login Screen** writes the same keys, so picking another
@@ -1010,7 +1016,12 @@ environment, which points them at the Flat Remix sheet instead of Adwaita;
 libadwaita apps ignore the variable and keep their own styling.
 
 Only keys Plasma actually reads are named, and only settings the image carries
-are named. flat-remix-kde ships colour schemes, aurorae window decorations and
+are named. The window decoration is a `kwinrc` key rather than a kdeglobals one,
+so `/etc/xdg/kwinrc` names it for every account instead of waiting for Plasma to
+apply the look-and-feel on a first login: `library=org.kde.kwin.aurorae.v2` with
+`theme=__aurorae__svg__Flat-Remix-Dark`. Plasma 6.8 loads KDecoration3 plugins
+from `org.kde.kdecoration3`, and the old library name there loads the retired
+KDecoration2 plugin, which is what left the generic Breeze titlebars. flat-remix-kde ships colour schemes, aurorae window decorations and
 look-and-feel packages — no Plasma style — so there is no `/etc/xdg/plasmarc`
 and the desktop keeps Plasma's own style; the look-and-feel reaches the window
 decoration the way KWin expects it, `library=org.kde.kwin.aurorae` with a
@@ -1070,11 +1081,10 @@ yogurt wallpaper set wallhaven-0q7jgl.jpg --recolour
 The colour is a choice of its own, so the wallpaper never changes it; a
 recolour with `yogurt wallpaper set --recolour` only makes sure the desktop
 matches the colour already chosen. The default is
-`brazil-lencois-maranhenses-day.jpg`: the desktop and the lock screen start
-there, and `wallpaper default` returns to it after you have picked something
-else. The login screen is the one exception: it starts on a darkened
-`glitch-signal.jpg`, because a full-bleed graphic sits behind the password field
-better than a photograph does. `wallpaper set` and `wallpaper next` change the
+`glitch-signal.jpg`: the desktop, the lock screen and the login screen all
+start there, and `wallpaper default` returns to it after you have picked
+something else. The greeter bundles the same file darkened to 65%, so the name
+and the password field stay readable over it. `wallpaper set` and `wallpaper next` change the
 desktop and the lock screen; the greeter follows only when you run
 `yogurt gdm apply`, and `yogurt gdm reset` puts it back on the glitch wallpaper.
 Nothing is locked, so **Settings → Appearance** works exactly the same way. Night light
