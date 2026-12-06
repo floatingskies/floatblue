@@ -1,12 +1,21 @@
 #!/usr/bin/bash
 # Put the Floatblue appearance back on an account, and optionally on the machine.
 #
-# The image ships the Flat Remix themes and icons and machine-wide dconf
-# defaults, but an account that has ever used another theme keeps values of its
-# own, and those always win: gtk-theme, icon-theme, the font, the cursor, plus
-# the ~/.config/gtk-3.0/colors.css and gtk.css a Breeze or KDE setup leaves
-# behind (which repaint every GTK3 and GTK4 window on top of the theme). This
-# script resets exactly those, and nothing else.
+# The image ships the Flat Remix themes and icons and machine-wide defaults, but
+# an account that has ever used another theme keeps values of its own, and those
+# always win: gtk-theme, icon-theme, the font, the cursor, plus the
+# ~/.config/gtk-3.0/colors.css and gtk.css a Breeze or KDE setup leaves behind
+# (which repaint every GTK3 and GTK4 window on top of the theme). On Plasma the
+# same happens in KDE's own settings — a rebase does not touch ~/.config, so an
+# account keeps Breeze's colours, icons, decoration and wallpaper.
+#
+# This script resets exactly those, and nothing else:
+#
+#   GNOME   gsettings, the GTK3/GTK4 files and the shell theme
+#   Plasma  the colour scheme, icons, fonts, widget style, window decoration,
+#           desktop wallpaper and lock-screen picture through plasma-apply-* and
+#           kwriteconfig6 — the keys /etc/xdg/kdeglobals and the
+#           org.floatblue.deckstation look-and-feel carry in the image
 #
 #   ./apply-floatblue-appearance.sh                    this account, Aqua
 #   ./apply-floatblue-appearance.sh --colour orange another Flat Remix colour
@@ -20,13 +29,14 @@ COLOUR=blue
 ICONS=Flat-Remix-Blue-Dark
 FONT="Inter 11"
 MONO_FONT="JetBrains Mono 11"
+DESKTOP=auto
 DO_BACKUP=1
 DO_SYSTEM=0
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR="$CFG/floatblue/theme-backup-$STAMP"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-WALLPAPER="/usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg"
+WALLPAPER="${FLOATBLUE_WALLPAPER:-/usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg}"
 
 say() {
     printf 'floatblue: %s\n' "$*"
@@ -47,8 +57,11 @@ usage: $(basename "$0") [options]
        sudo $(basename "$0") --system
 
   --colour NAME   one of: blue cyan green orange red teal violet yellow
-                  (default: blue)
+                  (default: blue). Plasma has a Flat Remix colour scheme for
+                  blue, green, red and yellow only; the others change the GTK
+                  sheet and keep the Plasma scheme that is already set
   --icons NAME    icon theme to set (default: Flat-Remix-Blue-Dark)
+  --desktop MODE  auto, gnome or plasma (default: auto, from the session)
   --no-backup     do not copy the replaced files to ~/.config/floatblue
   --system        write the machine-wide GTK3, GTK4 and dconf defaults; needs
                   sudo, and is the only mode root runs (the account half is
@@ -67,6 +80,11 @@ while (( $# )); do
         --icons)
             [[ $# -ge 2 ]] || die "--icons needs a name"
             ICONS="$2"
+            shift 2
+            ;;
+        --desktop)
+            [[ $# -ge 2 ]] || die "--desktop needs a mode"
+            DESKTOP="$2"
             shift 2
             ;;
         --no-backup)
@@ -95,6 +113,27 @@ elif (( EUID != 0 )); then
     die "--system writes /etc: rerun as sudo bash $0 --system"
 fi
 
+case "$DESKTOP" in
+    auto)
+        case "${XDG_CURRENT_DESKTOP:-} ${DESKTOP_SESSION:-}" in
+            *KDE* | *kde* | *[Pp]lasma*) DESKTOP=plasma ;;
+            *GNOME* | *gnome* | *Unity* | *unity* | *ubuntu*) DESKTOP=gnome ;;
+            *)
+                # Without a session to read, Plasma is the one with its own
+                # settings tools and no GNOME shell.
+                if command -v plasma-apply-colorscheme >/dev/null 2>&1 \
+                    && ! command -v gnome-shell >/dev/null 2>&1; then
+                    DESKTOP=plasma
+                else
+                    DESKTOP=gnome
+                fi
+                ;;
+        esac
+        ;;
+    gnome | plasma) ;;
+    *) die "unknown desktop: $DESKTOP (try auto, gnome or plasma)" ;;
+esac
+
 # Flat Remix names its directories after the colour, capitalised: Blue, Cyan.
 colour_title() {
     case "$1" in
@@ -112,6 +151,16 @@ colour_title() {
 
 TITLE="$(colour_title "$COLOUR")" || die "unknown colour: $COLOUR"
 THEME="Flat-Remix-GTK-$TITLE-Dark"
+
+# The Plasma side of the same theme. flat-remix-kde has four colour schemes
+# (Blue, Green, Red, Yellow, each with a Dark and a Darkest variant), one
+# aurorae decoration set and one look-and-feel package per accent.
+SCHEME="FlatRemix$TITLE"
+LNF=org.floatblue.deckstation
+AURORAE_THEME=Flat-Remix-Dark
+KDE_FONT="Inter,10,-1,5,50,0,0,0,0,0"
+KDE_SMALL_FONT="Inter,8,-1,5,50,0,0,0,0,0"
+KDE_MONO_FONT="JetBrains Mono,10,-1,5,50,0,0,0,0,0"
 
 find_theme() {
     local dir
@@ -224,8 +273,252 @@ set_key() {
         || warn "$schema $key could not be set"
 }
 
+# plasma-apply-* talk to the running session over D-Bus and crash without one;
+# kwriteconfig6 still writes the same keys, so the tools are only used when
+# there is a Plasma to talk to.
+plasma_live() {
+    local address="${DBUS_SESSION_BUS_ADDRESS:-}"
+
+    [[ -n "$address" ]] || return 1
+    case "$address" in
+        unix:path=*) [[ -S "${address#unix:path=}" ]] || return 1 ;;
+        unix:*) ;;
+        *) return 1 ;;
+    esac
+    command -v pgrep >/dev/null 2>&1 || return 0
+    pgrep -x plasmashell >/dev/null 2>&1
+}
+
+# kde_write <file> <key> <value> [--group G]...: the KConfig writer, group
+# flags repeated for nested groups. kwriteconfig6 first; Plasma 5's tool is the
+# fallback on older bases.
+kde_write() {
+    local file="$1" key="$2" value="$3"
+
+    shift 3
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwriteconfig6 --file "$file" "$@" --key "$key" "$value" \
+            || warn "$file $key could not be written"
+    elif command -v kwriteconfig5 >/dev/null 2>&1; then
+        kwriteconfig5 --file "$file" "$@" --key "$key" "$value" \
+            || warn "$file $key could not be written"
+    else
+        warn "kwriteconfig6 is missing; $file $key was not set"
+    fi
+}
+
+# A system kdeglobals with an immutable entry ([$i]) makes the account's whole
+# file unwritable: KConfig refuses the write and kwriteconfig6 exits 0 without
+# touching it. Deckstation ships that on purpose (/etc/xdg/kdeglobals), so the
+# script has to tell the two situations apart instead of claiming a change it
+# did not make.
+kde_globals_locked() {
+    local dir
+    local -a dirs
+
+    IFS=: read -r -a dirs <<<"${XDG_CONFIG_DIRS:-/etc/xdg}"
+    for dir in "${dirs[@]}"; do
+        [[ -f "$dir/kdeglobals" ]] || continue
+        grep -q '\[\$i\]=' "$dir/kdeglobals" && return 0
+    done
+    return 1
+}
+
+plasma_scheme_installed() {
+    local dir
+
+    for dir in "$HOME/.local/share/color-schemes" /usr/local/share/color-schemes /usr/share/color-schemes; do
+        [[ -f "$dir/$SCHEME.colors" ]] && return 0
+    done
+    return 1
+}
+
+plasma_lnf_installed() {
+    local dir
+
+    for dir in "$HOME/.local/share/plasma/look-and-feel" /usr/share/plasma/look-and-feel; do
+        [[ -d "$dir/$LNF" ]] && return 0
+    done
+    return 1
+}
+
+plasma_aurorae_installed() {
+    local dir
+
+    for dir in "$HOME/.local/share/aurorae/themes" /usr/share/aurorae/themes; do
+        [[ -d "$dir/$AURORAE_THEME" ]] && return 0
+    done
+    return 1
+}
+
+# A checkout's own installer, into the home directories Plasma reads. Only used
+# on a machine where the image's /usr/share copy is missing.
+install_plasma_themes() {
+    local installer="$SCRIPT_DIR/files/scripts/install-flat-remix-kde.sh"
+
+    [[ -x "$installer" ]] || return 1
+    say "the Plasma Flat Remix pieces are not installed; unpacking them into $HOME/.local/share"
+    COLOUR_SCHEME_DIR="$HOME/.local/share/color-schemes" \
+        AURORAE_DIR="$HOME/.local/share/aurorae/themes" \
+        LOOKANDFEEL_DIR="$HOME/.local/share/plasma/look-and-feel" \
+        bash "$installer" || warn "the Plasma theme download failed"
+}
+
+# The Plasma half. Same values as /etc/xdg/kdeglobals and the look-and-feel the
+# image ships, written to the account's own config: a system pin is read-only in
+# System Settings, so on an account that kept an older kdeglobals these are what
+# put the Flat Remix look back.
+apply_plasma() {
+    local cursor library theme bus locked=0 colour_done=0
+
+    if ! command -v kwriteconfig6 >/dev/null 2>&1 \
+        && ! command -v kwriteconfig5 >/dev/null 2>&1; then
+        warn "kwriteconfig6 is missing; the Plasma appearance was left alone"
+        return 0
+    fi
+
+    # The image pins the colour scheme, icons, fonts and global theme in
+    # /etc/xdg/kdeglobals. With those locks in place KConfig ignores the
+    # account's values and refuses to write the file at all, so the script names
+    # the pin and leaves that half out; on an unlocked account it writes the
+    # same values the image carries.
+    if kde_globals_locked; then
+        locked=1
+        say "the image pins the Plasma look in /etc/xdg/kdeglobals; colour scheme, icons and fonts are left as they are"
+    fi
+
+    if (( locked == 0 )); then
+        if ! plasma_scheme_installed || ! plasma_lnf_installed; then
+            install_plasma_themes || true
+        fi
+
+        # The look-and-feel names the colour scheme, icons and decoration
+        # together, so it goes first: the keys written after it are the ones
+        # that survive.
+        if plasma_lnf_installed && plasma_live && command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+            plasma-apply-lookandfeel --apply "$LNF" >/dev/null 2>&1 \
+                || warn "the $LNF look-and-feel could not be applied; its keys are written one by one below"
+        fi
+
+        if plasma_scheme_installed; then
+            if plasma_live && command -v plasma-apply-colorscheme >/dev/null 2>&1 \
+                && plasma-apply-colorscheme "$SCHEME" >/dev/null 2>&1; then
+                colour_done=1
+                say "colour scheme $SCHEME applied"
+            else
+                kde_write kdeglobals ColorScheme "$SCHEME" --group General
+                colour_done=1
+                say "colour scheme $SCHEME written to kdeglobals"
+            fi
+        elif [[ " blue green red yellow " != *" $COLOUR "* ]]; then
+            # The GTK sheet and the icons have eight colours; flat-remix-kde has
+            # a Plasma scheme for four. Naming a scheme that is not installed
+            # would leave the desktop on whatever it finds, so the current one
+            # stays.
+            warn "no Flat Remix Plasma colour scheme for $COLOUR (blue, green, red and yellow only); the Plasma colours are unchanged"
+        else
+            warn "$SCHEME.colors is not installed; the Plasma colour scheme was left alone"
+        fi
+
+        kde_write kdeglobals Theme "$ICONS" --group Icons
+        kde_write kdeglobals font "$KDE_FONT" --group General
+        kde_write kdeglobals menuFont "$KDE_FONT" --group General
+        kde_write kdeglobals toolBarFont "$KDE_FONT" --group General
+        kde_write kdeglobals smallestReadableFont "$KDE_SMALL_FONT" --group General
+        kde_write kdeglobals fixed "$KDE_MONO_FONT" --group General
+        kde_write kdeglobals widgetStyle Breeze --group KDE
+        if plasma_lnf_installed; then
+            kde_write kdeglobals LookAndFeelPackage "$LNF" --group KDE
+        fi
+    fi
+
+    # KWin 6 only finds an aurorae theme through the decoration library and the
+    # __aurorae__svg__ prefix; with no theme installed, Breeze is what it has.
+    if plasma_aurorae_installed; then
+        library=org.kde.kwin.aurorae
+        theme="__aurorae__svg__$AURORAE_THEME"
+    else
+        library=org.kde.breeze
+        theme=Breeze
+    fi
+    kde_write kwinrc library "$library" --group org.kde.kdecoration2
+    kde_write kwinrc theme "$theme" --group org.kde.kdecoration2
+
+    # The GTK half already asks for Adwaita, so Plasma gets the same pointer;
+    # Breeze's own cursors stay the fallback on an image without it.
+    cursor=Adwaita
+    [[ -d /usr/share/icons/Adwaita/cursors ]] || cursor=breeze_cursors
+    kde_write kcminputrc cursorTheme "$cursor" --group Mouse
+    kde_write kcminputrc cursorSize 24 --group Mouse
+
+    # The picture the GNOME editions put on the desktop, on the desktop and
+    # behind the lock screen. The login screen keeps its own file
+    # (/etc/plasmalogin.conf): a user's wallpaper cannot live there.
+    if [[ -f "$WALLPAPER" ]]; then
+        if plasma_live && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+            plasma-apply-wallpaperimage "$WALLPAPER" >/dev/null 2>&1 \
+                || warn "the desktop wallpaper could not be set; pick it in System Settings → Wallpaper"
+        else
+            warn "no running Plasma session; the desktop wallpaper keeps its current picture (the lock screen is set)"
+        fi
+        kde_write kscreenlockerrc WallpaperPluginId org.kde.image --group Greeter
+        kde_write kscreenlockerrc Image "file://$WALLPAPER" \
+            --group Greeter --group Wallpaper --group org.kde.image --group General
+    else
+        warn "$WALLPAPER is missing; the wallpaper was left alone"
+    fi
+
+    # Reload the decoration now; Plasma picks up the colours and fonts by itself.
+    for bus in qdbus6 qdbus; do
+        command -v "$bus" >/dev/null 2>&1 || continue
+        "$bus" org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+        break
+    done
+
+    if (( locked == 1 )); then
+        say "Plasma decoration, cursor and wallpaper written; the pinned look stays as the image sets it"
+    elif (( colour_done == 1 )); then
+        say "Plasma colour scheme, icons, fonts, decoration and wallpaper written"
+    else
+        say "Plasma icons, fonts, decoration and wallpaper written; the colour scheme was left as it was"
+    fi
+}
+
+apply_gnome() {
+    if ! command -v gsettings >/dev/null 2>&1; then
+        warn "gsettings is missing; the GTK files are set but GNOME was left alone"
+        return 0
+    fi
+
+    set_key org.gnome.desktop.interface gtk-theme "'$THEME'"
+    set_key org.gnome.desktop.interface icon-theme "'$ICONS'"
+    set_key org.gnome.desktop.interface color-scheme "'prefer-dark'"
+    set_key org.gnome.desktop.interface font-name "'$FONT'"
+    set_key org.gnome.desktop.interface document-font-name "'$FONT'"
+    set_key org.gnome.desktop.interface monospace-font-name "'$MONO_FONT'"
+    set_key org.gnome.desktop.interface cursor-theme "'Adwaita'"
+    set_key org.gnome.desktop.interface cursor-size 24
+    set_key org.gnome.desktop.wm.preferences button-layout "'appmenu:minimize,maximize,close'"
+    set_key org.gnome.desktop.wm.preferences titlebar-font "'Inter Bold 11'"
+    if [[ -f "$WALLPAPER" ]]; then
+        set_key org.gnome.desktop.background picture-uri "'file://$WALLPAPER'"
+        set_key org.gnome.desktop.background picture-uri-dark "'file://$WALLPAPER'"
+        set_key org.gnome.desktop.background primary-color "'#0f1416'"
+        set_key org.gnome.desktop.screensaver picture-uri "'file://$WALLPAPER'"
+        set_key org.gnome.desktop.screensaver primary-color "'#0f1416'"
+    fi
+    set_key org.gnome.shell.extensions.user-theme name "'$THEME'"
+
+    if command -v gnome-extensions >/dev/null 2>&1; then
+        gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com \
+            >/dev/null 2>&1 || warn "the User Themes extension could not be enabled"
+    fi
+}
+
 apply_user() {
     local dir name file theme_dir
+
+    say "desktop: $DESKTOP"
 
     # The theme and the icons come with the image. When this script is run from
     # a Floatblue checkout on a machine without them, the checkout's own
@@ -238,7 +531,7 @@ apply_user() {
                 bash "$SCRIPT_DIR/files/scripts/install-flat-remix-themes.sh"
             theme_dir="$(find_theme)" || die "$THEME still is not installed"
         else
-            die "$THEME is not installed; run ./apply-to-gnome.sh from a Floatblue checkout"
+            die "$THEME is not installed; run files/scripts/install-flat-remix-themes.sh, or ./apply-to-gnome.sh from a Floatblue checkout"
         fi
     fi
 
@@ -350,55 +643,76 @@ PY
         say "$HOME/.gtkrc-2.0 updated"
     fi
 
-    # GNOME settings
-    if command -v gsettings >/dev/null 2>&1; then
-        set_key org.gnome.desktop.interface gtk-theme "'$THEME'"
-        set_key org.gnome.desktop.interface icon-theme "'$ICONS'"
-        set_key org.gnome.desktop.interface color-scheme "'prefer-dark'"
-        set_key org.gnome.desktop.interface font-name "'$FONT'"
-        set_key org.gnome.desktop.interface document-font-name "'$FONT'"
-        set_key org.gnome.desktop.interface monospace-font-name "'$MONO_FONT'"
-        set_key org.gnome.desktop.interface cursor-theme "'Adwaita'"
-        set_key org.gnome.desktop.interface cursor-size 24
-        set_key org.gnome.desktop.wm.preferences button-layout "'appmenu:minimize,maximize,close'"
-        set_key org.gnome.desktop.wm.preferences titlebar-font "'Inter Bold 11'"
-        if [[ -f "$WALLPAPER" ]]; then
-            set_key org.gnome.desktop.background picture-uri "'file://$WALLPAPER'"
-            set_key org.gnome.desktop.background picture-uri-dark "'file://$WALLPAPER'"
-            set_key org.gnome.desktop.background primary-color "'#0f1416'"
-            set_key org.gnome.desktop.screensaver picture-uri "'file://$WALLPAPER'"
-            set_key org.gnome.desktop.screensaver primary-color "'#0f1416'"
-        fi
-        set_key org.gnome.shell.extensions.user-theme name "'$THEME'"
-
-        if command -v gnome-extensions >/dev/null 2>&1; then
-            gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com \
-                >/dev/null 2>&1 || warn "the User Themes extension could not be enabled"
-        fi
+    if [[ "$DESKTOP" == plasma ]]; then
+        apply_plasma
     else
-        warn "gsettings is missing; the GTK files are set but GNOME was left alone"
+        apply_gnome
     fi
 
     if [[ $DO_BACKUP -eq 1 && -d "$BACKUP_DIR" ]]; then
         say "previous files kept in $BACKUP_DIR"
     fi
 
-    cat <<EOF
+    if [[ "$DESKTOP" == plasma ]]; then
+        if kde_globals_locked; then
+            cat <<EOF
+
+Done. The account's colour scheme, icons and fonts are pinned by the image, so
+they are already the Flat Remix ones; the decoration and the lock-screen
+picture are set. The desktop wallpaper and the titlebars may keep the old look
+until you log out and back in.
+
+  System Settings → Login Screen  the picture the login screen uses
+  sudo sed -i 's/\[\$i\]//' /etc/xdg/kdeglobals   unlock the pinned look
+EOF
+        else
+            cat <<EOF
+
+Done. Plasma reads the settings above as they are written; the wallpaper and
+the titlebars may keep the old look until you log out and back in.
+
+  System Settings → Colours       the Flat Remix scheme for this accent
+  System Settings → Global Theme  $LNF
+  System Settings → Login Screen  the picture the login screen uses
+EOF
+        fi
+    else
+        cat <<EOF
 
 Done. Open apps pick the theme up when they are restarted, and GTK3 apps need
 a new login.
-
-  floatblue theme color orange      another Flat Remix colour
-  floatblue theme mode light        the light variant
-  floatblue-material                the GTK4 appearance app
 EOF
+    fi
+
+    # Only the commands this edition actually ships: Deckstation has no yogurt,
+    # floatblue-material is the GTK4 app, and a missing command in the closing
+    # lines reads as a broken install.
+    if command -v yogurt >/dev/null 2>&1; then
+        cat <<EOF
+
+  yogurt theme color orange      another Flat Remix colour
+  yogurt theme mode light        the light variant
+EOF
+    elif command -v floatblue >/dev/null 2>&1; then
+        cat <<EOF
+
+  floatblue theme color orange   another Flat Remix colour
+  floatblue theme mode light     the light variant
+EOF
+    fi
+    if command -v floatblue-material >/dev/null 2>&1; then
+        printf '\n  floatblue-material             the GTK4 appearance app\n'
+    fi
 }
 
 # The machine half: the same values in the two places a session reads before it
 # has any per-user setting, /etc/gtk-*\/settings.ini and dconf's local database,
 # plus the GDM database the greeter reads.
+#
+# Plasma is not written here: its machine look is /etc/xdg/kdeglobals, which the
+# image ships with immutable keys, and rewriting it would drop those markers.
 apply_system() {
-    local block=""
+    local block="" gdm_user
 
     if [[ -f "$WALLPAPER" ]]; then
         block="
@@ -412,6 +726,17 @@ primary-color='#0f1416'
     install -d -m 755 /etc/gtk-3.0 /etc/gtk-4.0
     gtk3_settings >/etc/gtk-3.0/settings.ini
     gtk4_settings >/etc/gtk-4.0/settings.ini
+
+    for gdm_user in gdm Debian-gdm gdm3; do
+        getent passwd "$gdm_user" >/dev/null 2>&1 && break
+        gdm_user=""
+    done
+    if [[ -z "$gdm_user" ]]; then
+        say "machine GTK defaults written"
+        say "no GDM account here, so the dconf and greeter databases were left alone"
+        say "on Plasma the machine look is /etc/xdg/kdeglobals; run this script without sudo for the account"
+        return 0
+    fi
 
     install -d -m 755 /etc/dconf/db/local.d /etc/dconf/db/gdm.d /etc/dconf/profile
 
