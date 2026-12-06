@@ -1,0 +1,10 @@
+# The Plasma style for Deckstation, locked.
+#
+# The Flat Remix look-and-feel sets this when it is applied, but that lands in
+# the account's own defaults. A system-wide immutable value in /etc/xdg is what
+# the session reads first, so System Settings cannot switch the desktop to the
+# Breeze style (or any other stock style) even if a global theme is applied by
+# hand. The name is the directory the look-and-feel installs under
+# /usr/share/plasma/desktoptheme. Remove [$i] as root to unlock.
+[Theme]
+name[$i]=Flat-Remix-Dark

@@ -997,6 +997,30 @@ blanking while it waits at the prompt. The greeter's own account can read
 picture or turning the clock off keeps that choice. The Control Centre's login
 screen buttons are GDM-only: on Deckstation, use the Login Screen page.
 
+#### The locked look on Deckstation
+
+Deckstation pins its appearance instead of only defaulting to it. The colour
+scheme and icon theme in `/etc/xdg/kdeglobals`, the global theme in the same
+file, and the Plasma style in `/etc/xdg/plasmarc` are marked immutable with
+KConfig's `[$i]` marker. An immutable entry is not overridden: the user's own
+`kdeglobals` is ignored for that key and the System Settings page that edits it
+shows it read-only. A click on **Breeze** in Global Theme, or a copied
+configuration from a forum, cannot bring the stock look back. GTK applications
+get the same treatment from `GTK_THEME` in the session environment, which points
+them at the Flat Remix sheet instead of the Adwaita fallback; libadwaita apps
+ignore the variable and keep their own styling.
+
+Fonts and wallpapers stay a personal choice, and so do the Flat Remix decoration
+and widget style. To unlock, remove the marker as root and log out:
+
+```bash
+sudo sed -i 's/\[\$i\]//' /etc/xdg/kdeglobals /etc/xdg/plasmarc
+```
+
+A build where the Flat Remix download failed does not ship a broken pin: the
+final script removes the GTK theme file and unlocks the Plasma style when those
+themes are not in the image.
+
 ## The yogurt command
 
 `yogurt` is the CLI. It was called `floatblue` until the project was split into

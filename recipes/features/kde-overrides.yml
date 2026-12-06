@@ -56,10 +56,34 @@ modules:
             echo "error: the login screen wallpaper is missing: ${wallpaper:-unset}" >&2
             exit 1
         fi
-        lnf=$(sed -n 's/^LookAndFeelPackage=//p' /etc/xdg/kdeglobals | head -n 1)
+        lnf=$(sed -n 's/^LookAndFeelPackage\[\$i\]=//p' /etc/xdg/kdeglobals | head -n 1)
         if [[ -z "$lnf" || ! -d "/usr/share/plasma/look-and-feel/$lnf" ]]; then
             echo "error: the default look-and-feel is not installed: ${lnf:-unset}" >&2
             exit 1
+        fi
+        # The look is locked with KConfig's [$i] marker, which makes the
+        # system value immutable and the settings pages read-only. A build that
+        # lost a marker would quietly go back to a changeable Breeze desktop.
+        if ! grep -q '^ColorScheme\[\$i\]=' /etc/xdg/kdeglobals \
+            || ! grep -q '^Theme\[\$i\]=' /etc/xdg/kdeglobals \
+            || ! grep -q '^LookAndFeelPackage\[\$i\]=' /etc/xdg/kdeglobals \
+            || ! grep -q '^name\[\$i\]=' /etc/xdg/plasmarc; then
+            echo 'error: the Deckstation look is no longer locked in /etc/xdg' >&2
+            exit 1
+        fi
+        # A pinned GTK theme that is not installed is worse than no pin: GTK
+        # warns and falls back to Adwaita. Drop the file on a build where the
+        # Flat Remix download failed, rather than shipping a broken name.
+        gtk_sheet=$(sed -n 's/^GTK_THEME=//p' /etc/environment.d/60-floatblue-theme.conf | head -n 1)
+        if [[ -n "$gtk_sheet" && ! -d "/usr/share/themes/$gtk_sheet" ]]; then
+            rm -f /etc/environment.d/60-floatblue-theme.conf
+            echo "warning: $gtk_sheet is not installed; left the GTK theme unpinned" >&2
+        fi
+        # Same for a locked Plasma style: if the theme archive did not arrive,
+        # let the user pick a style instead of locking one that is not there.
+        if [[ ! -d /usr/share/plasma/desktoptheme/Flat-Remix-Dark ]]; then
+            sed -i 's/^name\[\$i\]=/name=/' /etc/xdg/plasmarc
+            echo 'warning: the Flat Remix Plasma style is missing; left the style unlocked' >&2
         fi
         echo "login screen: $lnf and $(basename "$wallpaper")"
         # Qt6 Settings is a diagnostic for the Qt integration, and Helix is a

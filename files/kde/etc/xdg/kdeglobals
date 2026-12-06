@@ -1,11 +1,16 @@
-# System-wide Plasma defaults for Deckstation.
+# System-wide Plasma defaults for Deckstation, with the look locked.
 #
-# /etc/xdg/kdeglobals is read before the user's ~/.config/kdeglobals, so a new
-# account starts on Flat Remix without running a settings helper on first
-# login. A user who changes the look in System Settings writes their own copy
-# and keeps it: nothing here overrides a personal choice.
+# /etc/xdg/kdeglobals is read before the user's ~/.config/kdeglobals, and an
+# entry ending in [$i] is immutable: KConfig ignores the user's value and the
+# settings pages that edit it show it read-only. The colour scheme, icon theme
+# and global theme are locked so a session cannot drift back to Breeze, the
+# Adwaita icon set or a stock global theme by a stray click or a copied
+# configuration file. Fonts and wallpapers stay a personal choice.
+#
+# To unlock, remove the [$i] markers from this file as root and log out; there
+# is nothing hidden elsewhere that re-applies them.
 [General]
-ColorScheme=FlatRemixBlue
+ColorScheme[$i]=FlatRemixBlue
 Name=Flat-Remix-Blue-Dark
 fixed=JetBrains Mono,10,-1,5,50,0,0,0,0,0
 font=Inter,10,-1,5,50,0,0,0,0,0
@@ -15,7 +20,7 @@ taskbarFont=Inter,10,-1,5,50,0,0,0,0,0
 toolBarFont=Inter,10,-1,5,50,0,0,0,0,0
 
 [Icons]
-Theme=Flat-Remix-Blue-Dark
+Theme[$i]=Flat-Remix-Blue-Dark
 
 [KDE]
 SingleClick=false
@@ -23,8 +28,9 @@ widgetStyle=Breeze
 # The greeter reads this file too (Plasma Login Manager runs Plasma with
 # /etc/xdg on its config path), so naming the global theme here gives the
 # login screen and a fresh account the same Flat Remix colours, icons and
-# window decoration instead of Breeze until someone picks a theme by hand.
-LookAndFeelPackage=org.floatblue.deckstation
+# window decoration. Locked for the same reason as the two above: picking
+# "Breeze" in Global Theme cannot take effect.
+LookAndFeelPackage[$i]=org.floatblue.deckstation
 
 [WM]
 activeFont=Inter,10,-1,5,75,0,0,0,0,0
