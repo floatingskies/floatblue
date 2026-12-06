@@ -14,6 +14,20 @@ modules:
 
   - from-file: features/shell-files.yml
 
+  # The splash theme is copied in by the files module below, but the plugin that
+  # draws it is a package and Kinoite does not install it. Without the .so,
+  # plymouth-populate-initrd gives up and the initramfs ends up with no theme at
+  # all: the machine boots the text splash and nothing says why. The GNOME base
+  # gets the same three packages through features/gnome-desktop.yml.
+  - type: dnf
+    install:
+      packages:
+        - plymouth-plugin-script
+        # Fedora's spinner and its two-step plugin stay as a quiet fallback
+        # theme, the same pair the GNOME editions ship.
+        - plymouth-theme-spinner
+        - plymouth-plugin-two-step
+
   - type: files
     files:
       - source: system/etc/gtk-3.0
