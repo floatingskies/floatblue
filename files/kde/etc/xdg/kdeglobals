@@ -7,16 +7,21 @@
 # Adwaita icon set or a stock global theme by a stray click or a copied
 # configuration file. Fonts and wallpapers stay a personal choice.
 #
+# Every key here is one KDE reads: the colour scheme and the fonts from
+# [General], the icons from [Icons], the global theme and the widget style from
+# [KDE]. The five font keys are the set KLookAndFeelManager itself writes and
+# reads back; there is no taskbarFont (KDE 4) or [WM] activeFont (KWin 4) here,
+# because nothing in Plasma 6 reads them. There is no Plasma style lock either,
+# because flat-remix-kde ships no Plasma style to name.
+#
 # To unlock, remove the [$i] markers from this file as root and log out; there
 # is nothing hidden elsewhere that re-applies them.
 [General]
 ColorScheme[$i]=FlatRemixBlue
-Name=Flat-Remix-Blue-Dark
 fixed=JetBrains Mono,10,-1,5,50,0,0,0,0,0
 font=Inter,10,-1,5,50,0,0,0,0,0
 menuFont=Inter,10,-1,5,50,0,0,0,0,0
 smallestReadableFont=Inter,8,-1,5,50,0,0,0,0,0
-taskbarFont=Inter,10,-1,5,50,0,0,0,0,0
 toolBarFont=Inter,10,-1,5,50,0,0,0,0,0
 
 [Icons]
@@ -31,6 +36,3 @@ widgetStyle=Breeze
 # window decoration. Locked for the same reason as the two above: picking
 # "Breeze" in Global Theme cannot take effect.
 LookAndFeelPackage[$i]=org.floatblue.deckstation
-
-[WM]
-activeFont=Inter,10,-1,5,75,0,0,0,0,0

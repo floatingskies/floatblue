@@ -64,10 +64,12 @@ modules:
         # The look is locked with KConfig's [$i] marker, which makes the
         # system value immutable and the settings pages read-only. A build that
         # lost a marker would quietly go back to a changeable Breeze desktop.
+        # Three keys are locked because those are the three Plasma reads from
+        # this file; there is no Plasma style lock, since flat-remix-kde ships
+        # no Plasma style to name.
         if ! grep -q '^ColorScheme\[\$i\]=' /etc/xdg/kdeglobals \
             || ! grep -q '^Theme\[\$i\]=' /etc/xdg/kdeglobals \
-            || ! grep -q '^LookAndFeelPackage\[\$i\]=' /etc/xdg/kdeglobals \
-            || ! grep -q '^name\[\$i\]=' /etc/xdg/plasmarc; then
+            || ! grep -q '^LookAndFeelPackage\[\$i\]=' /etc/xdg/kdeglobals; then
             echo 'error: the Deckstation look is no longer locked in /etc/xdg' >&2
             exit 1
         fi
@@ -79,11 +81,14 @@ modules:
             rm -f /etc/environment.d/60-floatblue-theme.conf
             echo "warning: $gtk_sheet is not installed; left the GTK theme unpinned" >&2
         fi
-        # Same for a locked Plasma style: if the theme archive did not arrive,
-        # let the user pick a style instead of locking one that is not there.
-        if [[ ! -d /usr/share/plasma/desktoptheme/Flat-Remix-Dark ]]; then
-            sed -i 's/^name\[\$i\]=/name=/' /etc/xdg/plasmarc
-            echo 'warning: the Flat Remix Plasma style is missing; left the style unlocked' >&2
+        # The look-and-feel names an aurorae decoration KWin can only apply if
+        # the theme archive arrived. Without it, fall back to the Breeze
+        # decoration instead of handing KWin a theme it does not have.
+        lnf_defaults=/usr/share/plasma/look-and-feel/org.floatblue.deckstation/contents/defaults
+        if [[ -f "$lnf_defaults" && ! -d /usr/share/aurorae/themes/Flat-Remix-Dark ]]; then
+            sed -i -e 's|^library=org.kde.kwin.aurorae$|library=org.kde.breeze|' \
+                -e 's|^theme=__aurorae__svg__Flat-Remix-Dark$|theme=Breeze|' "$lnf_defaults"
+            echo 'warning: the Flat Remix decorations are missing; the look-and-feel keeps Breeze' >&2
         fi
         echo "login screen: $lnf and $(basename "$wallpaper")"
         # Qt6 Settings is a diagnostic for the Qt integration, and Helix is a

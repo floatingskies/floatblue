@@ -1,9 +1,13 @@
 # What the Floatblue Deckstation look-and-feel applies in one click, and what
-# a fresh account gets on first login. Values must name things that exist after
-# install-flat-remix-kde.sh and install-flat-remix-themes.sh have run.
+# a fresh account gets on first login.
+#
+# KLookAndFeelManager reads a fixed set of groups from this file — kdeglobals
+# General, KDE and Icons, kwinrc org.kde.kdecoration2, plasmarc Theme and a
+# plain [Wallpaper] Image — and ignores everything else. A key that names
+# something the image does not install is worse than no key: the look fails to
+# apply and the account is left with whatever Plasma fell back to.
 [kdeglobals][General]
 ColorScheme=FlatRemixBlue
-Name=Flat-Remix-Blue-Dark
 
 [kdeglobals][Icons]
 Theme=Flat-Remix-Blue-Dark
@@ -11,11 +15,21 @@ Theme=Flat-Remix-Blue-Dark
 [kdeglobals][KDE]
 widgetStyle=Breeze
 
+# KWin reaches an aurorae theme through the decoration library and the
+# __aurorae__svg__ prefix. A bare "Flat-Remix-Dark" here names a decoration
+# KWin does not have, so the titlebars fall back to whatever it can find.
 [kwinrc][org.kde.kdecoration2]
-theme=Flat-Remix-Dark
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__Flat-Remix-Dark
 
+# flat-remix-kde ships colour schemes, aurorae themes and look-and-feel
+# packages, but no Plasma style (desktoptheme), so the desktop keeps Plasma's
+# own default style instead of naming a directory that is not installed.
 [plasmarc][Theme]
-name=Flat-Remix-Dark
+name=default
 
-[Wallpaper][org.kde.image][General]
+# The wallpaper in a look-and-feel is a plain [Wallpaper] Image, the shape
+# Breeze uses with Image=Next. The nested wallpaper-plugin group that
+# /etc/plasmalogin.conf uses is not read here.
+[Wallpaper]
 Image=file:///usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg

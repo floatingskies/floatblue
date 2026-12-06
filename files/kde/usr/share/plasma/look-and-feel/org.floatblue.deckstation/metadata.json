@@ -12,6 +12,5 @@
     "Name": "Floatblue Deckstation"
   },
   "Keywords": "Desktop;Workspace;LookAndFeel;",
-  "X-Plasma-APIVersion": "2",
-  "X-Plasma-MainScript": "defaults"
+  "X-Plasma-APIVersion": "2"
 }
