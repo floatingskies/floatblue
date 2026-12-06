@@ -61,16 +61,20 @@ modules:
             echo "error: the default look-and-feel is not installed: ${lnf:-unset}" >&2
             exit 1
         fi
-        # The look is locked with KConfig's [$i] marker, which makes the
-        # system value immutable and the settings pages read-only. A build that
-        # lost a marker would quietly go back to a changeable Breeze desktop.
-        # Three keys are locked because those are the three Plasma reads from
-        # this file; there is no Plasma style lock, since flat-remix-kde ships
-        # no Plasma style to name.
-        if ! grep -q '^ColorScheme\[\$i\]=' /etc/xdg/kdeglobals \
-            || ! grep -q '^Theme\[\$i\]=' /etc/xdg/kdeglobals \
-            || ! grep -q '^LookAndFeelPackage\[\$i\]=' /etc/xdg/kdeglobals; then
-            echo 'error: the Deckstation look is no longer locked in /etc/xdg' >&2
+        # The three keys Plasma reads from this file have to be there, or a
+        # fresh account and the greeter open in Breeze. They are defaults, not
+        # locks: the account's own kdeglobals still wins, which is what lets
+        # anyone pick another theme in System Settings.
+        # An [$i] marker makes the account's whole kdeglobals unwritable, so a
+        # theme change silently does nothing. That is never wanted here.
+        if grep -q '\[\$i\]=' /etc/xdg/kdeglobals; then
+            echo 'error: /etc/xdg/kdeglobals still has immutable entries; the theme could not be changed' >&2
+            exit 1
+        fi
+        if ! grep -q '^ColorScheme=' /etc/xdg/kdeglobals \
+            || ! grep -q '^Theme=' /etc/xdg/kdeglobals \
+            || ! grep -q '^LookAndFeelPackage=' /etc/xdg/kdeglobals; then
+            echo 'error: the Deckstation defaults are missing from /etc/xdg/kdeglobals' >&2
             exit 1
         fi
         # A pinned GTK theme that is not installed is worse than no pin: GTK

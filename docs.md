@@ -997,26 +997,19 @@ blanking while it waits at the prompt. The greeter's own account can read
 picture or turning the clock off keeps that choice. The Control Centre's login
 screen buttons are GDM-only: on Deckstation, use the Login Screen page.
 
-#### The locked look on Deckstation
+#### The Deckstation defaults
 
-Deckstation pins its appearance instead of only defaulting to it. The colour
-scheme, icon theme and global theme in `/etc/xdg/kdeglobals` are marked
-immutable with KConfig's `[$i]` marker. An immutable entry is not overridden: the user's own
-`kdeglobals` is ignored for that key and the System Settings page that edits it
-shows it read-only. A click on **Breeze** in Global Theme, or a copied
-configuration from a forum, cannot bring the stock look back. GTK applications
-get the same treatment from `GTK_THEME` in the session environment, which points
-them at the Flat Remix sheet instead of the Adwaita fallback; libadwaita apps
-ignore the variable and keep their own styling.
+Deckstation ships its look as defaults, not as a lock. The colour scheme, icon
+theme, fonts and global theme live in `/etc/xdg/kdeglobals`, which Plasma reads
+before the account's own `~/.config/kdeglobals`: a fresh account, and the login
+screen, open in Flat Remix, and anything picked in System Settings or with
+`apply-floatblue-appearance.sh` wins for that account and stays changed.
 
-Fonts and wallpapers stay a personal choice, and so do the Flat Remix decoration
-and widget style. To unlock, remove the marker as root and log out:
+GTK applications get the same starting point from `GTK_THEME` in the session
+environment, which points them at the Flat Remix sheet instead of Adwaita;
+libadwaita apps ignore the variable and keep their own styling.
 
-```bash
-sudo sed -i 's/\[\$i\]//' /etc/xdg/kdeglobals
-```
-
-Only keys Plasma actually reads are locked, and only settings the image carries
+Only keys Plasma actually reads are named, and only settings the image carries
 are named. flat-remix-kde ships colour schemes, aurorae window decorations and
 look-and-feel packages — no Plasma style — so there is no `/etc/xdg/plasmarc`
 and the desktop keeps Plasma's own style; the look-and-feel reaches the window
@@ -1024,7 +1017,7 @@ decoration the way KWin expects it, `library=org.kde.kwin.aurorae` with a
 `__aurorae__svg__` theme name, and its wallpaper as a plain `[Wallpaper]
 Image=`, the shape Breeze uses.
 
-A build where the Flat Remix download failed does not ship a broken pin: the
+A build where the Flat Remix download failed does not ship a broken default: the
 final script removes the GTK theme file when that sheet is missing and points
 the look-and-feel at the Breeze decoration when the aurorae themes are missing.
 
