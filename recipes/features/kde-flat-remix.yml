@@ -50,7 +50,7 @@ modules:
         fi
         # The default look-and-feel names a wallpaper that shipped in the same
         # files module; a broken image path is a black desktop at first login.
-        if [[ ! -s /usr/share/backgrounds/floatblue/wall-brazil-lencois-maranhenses-day.jpg ]]; then
+        if [[ ! -s /usr/share/backgrounds/floatblue/brazil-lencois-maranhenses-day.jpg ]]; then
             echo 'error: the default wallpaper is missing from /usr/share/backgrounds' >&2
             exit 1
         fi
