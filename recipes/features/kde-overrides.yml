@@ -116,6 +116,14 @@ modules:
             "$decoration_library" "$decoration_theme" >/etc/xdg/kwinrc
         echo "window decoration: $decoration_library $decoration_theme"
         echo "login screen: $lnf and $(basename "$wallpaper")"
+        # os-release names LOGO=floatblue, which the About page, the launcher
+        # and the app menu resolve through hicolor and the pixmaps. A desktop
+        # without them draws a generic icon instead of the Floatblue mark.
+        if [[ ! -s /usr/share/pixmaps/floatblue.png \
+            || ! -s /usr/share/icons/hicolor/256x256/apps/distributor-logo.png ]]; then
+            echo 'error: the Floatblue mark is missing from /usr/share/pixmaps and /usr/share/icons/hicolor' >&2
+            exit 1
+        fi
         # Qt6 Settings is a diagnostic for the Qt integration, and Helix is a
         # terminal editor with its own `hx` command: mark both NoDisplay
         # instead of removing packages Plasma or the toolkit depend on.

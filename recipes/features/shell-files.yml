@@ -5,8 +5,15 @@
 # The KDE and server editions do not want the GNOME-only half of that tree, so
 # they take this list instead: the same fish, zsh and profile.d files, the same
 # Starship prompt and login card, the audit baseline and sshd drop-in that
-# features/hardening.yml verifies, the sysctl and modprobe hardening, and the
-# first-login unit that switches accounts to fish.
+# features/hardening.yml verifies, the sysctl and modprobe hardening, the
+# first-login unit that switches accounts to fish, and the Floatblue mark itself
+# — /usr/share/pixmaps and the hicolor sizes, which is what a distribution logo
+# is looked up by. OS-release names LOGO=floatblue, and every desktop resolves
+# that through those two directories; without them the KDE and server images
+# showed a generic icon where the Floatblue mark belongs.
+#
+# /usr/share/applications stays out on purpose: it carries the Floatblue GTK
+# apps' entries, and those apps only ship on the GNOME editions.
 #
 # Anything added to files/system that terminal.yml or hardening.yml checks for
 # belongs in this list too, or those features fail the build on the editions
@@ -34,6 +41,14 @@ modules:
         destination: /etc/sysctl.d
       - source: system/etc/modprobe.d
         destination: /etc/modprobe.d
+      # Named one by one: the pixmaps directory also holds the Fedora logos the
+      # GNOME greeter overrides, and those belong on no KDE or server image.
+      - source: system/usr/share/pixmaps/floatblue.png
+        destination: /usr/share/pixmaps/floatblue.png
+      - source: system/usr/share/pixmaps/distributor-logo.png
+        destination: /usr/share/pixmaps/distributor-logo.png
+      - source: system/usr/share/icons/hicolor
+        destination: /usr/share/icons/hicolor
       - source: system/usr/share/fish
         destination: /usr/share/fish
       - source: system/usr/share/bash-completion
