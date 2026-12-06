@@ -1,12 +1,16 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
 # The KDE counterpart of features/overrides.yml. Same policy — declare the
-# units, let the systemd module fail on a wrong name — with sddm in place of
-# gdm and no GNOME user services, because those units do not exist here.
+# units, let the systemd module fail on a wrong name — and no GNOME user
+# services, because those units do not exist here.
+#
+# The display manager is not in the list: Fedora 45's Kinoite ships Plasma
+# Login Manager (plasmalogin.service) while older bases and the Macintosh image
+# still carry sddm, and a wrong name in the systemd module fails the build. The
+# snippet below enables whichever one the base actually has.
 modules:
   - type: systemd
     system:
       enabled:
-        - sddm.service
         - floatblue-set-shell.service
         - sshd.socket
         - podman.socket
@@ -25,6 +29,24 @@ modules:
       - |
         set -euo pipefail
         systemctl set-default graphical.target >/dev/null 2>&1 || true
+        # One display manager, whichever the base ships: Plasma Login Manager
+        # on Fedora 45's Kinoite, SDDM on the bases that still use it. Link it
+        # the way `systemctl enable` does, so graphical.target starts it.
+        dm=''
+        for candidate in plasmalogin.service sddm.service; do
+            if [[ -f "/usr/lib/systemd/system/$candidate" ]]; then
+                dm="$candidate"
+                break
+            fi
+        done
+        if [[ -z "$dm" ]]; then
+            echo 'error: neither plasmalogin.service nor sddm.service is installed' >&2
+            exit 1
+        fi
+        mkdir -p /etc/systemd/system/graphical.target.wants
+        ln -sf "/usr/lib/systemd/system/$dm" /etc/systemd/system/display-manager.service
+        ln -sf "/usr/lib/systemd/system/$dm" "/etc/systemd/system/graphical.target.wants/$dm"
+        echo "display manager enabled: $dm"
         # Qt6 Settings is a diagnostic for the Qt integration, and Helix is a
         # terminal editor with its own `hx` command: mark both NoDisplay
         # instead of removing packages Plasma or the toolkit depend on.
